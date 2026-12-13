@@ -25,5 +25,6 @@ export XDG_DATA_HOME="$TMP/data" XDG_CACHE_HOME="$TMP/cache" XDG_CONFIG_HOME="$T
 mkdir -p "$TMP/config/glib-2.0/settings"
 printf '[com/jgu/LinuxAuroraWallpapers]\nproviders=@as []\n' > "$TMP/config/glib-2.0/settings/keyfile"
 export GSETTINGS_BACKEND=keyfile
+export AURORA_WALLPAPERS_NO_SYSTEMD=1      # the real systemd timer is never touched
 systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 \
     dbus-run-session -- python3 "$ROOT/tests/dbus/test_dbus_actions.py" "$@"

@@ -30,6 +30,14 @@ def last_scheduled_moment(now, change_time):
     return _local(local_now - timedelta(days=1), h, m)
 
 
+def next_scheduled_moment(now, change_time):
+    """The next change_time after now (local time): today if it has not passed yet, else tomorrow."""
+    h, m = parse_hhmm(change_time)
+    local_now = now.astimezone()
+    today = _local(local_now, h, m)
+    return today if today > now else _local(local_now + timedelta(days=1), h, m)
+
+
 def backoff(failures):
     if failures <= 0:
         return timedelta(0)

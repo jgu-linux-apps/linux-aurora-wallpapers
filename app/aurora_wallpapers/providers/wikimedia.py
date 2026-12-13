@@ -7,7 +7,7 @@ larger (a scaled-down copy, never scaled up), otherwise the original.
 from datetime import date, timedelta
 
 from .. import net
-from .base import Candidate, plain
+from .base import Candidate, everything, plain
 
 API = "https://commons.wikimedia.org/w/api.php"
 NAME = "wikimedia"
@@ -25,6 +25,10 @@ TOPICS = {   # key → featured category on Commons
     "phenomena": "Featured pictures of natural phenomena",
     "astronomy": "Featured pictures of astronomy",
 }
+HOUR = 3600
+TTL_LIST = 12 * HOUR          # featured lists and search answers
+TTL_FILE = 7 * 24 * HOUR      # one file's details (license changes are rare)
+TTL_PAST_DAY = 90 * 24 * HOUR  # the picture of a past day never changes
 EXTMETA = "Artist|LicenseShortName|LicenseUrl|ObjectName|Credit|AttributionRequired|DateTimeOriginal"
 
 
@@ -105,7 +109,7 @@ def parse_potd_filename(data):
 
 # ---- network calls (run in worker threads) ------------------------------------------------------
 def featured(topic="landscapes", limit=20):
-    return parse_pages(net.get_json(API, featured_params(TOPICS[topic], limit)))
+    return parse_pages(net.get_json(API, featured_params(TOPICS[topic], limit), ttl=TTL_LIST))
 
 
 def featured_mix(topics=None, per_topic=8):
@@ -116,15 +120,16 @@ def featured_mix(topics=None, per_topic=8):
 
 
 def search(query, limit=30):
-    return parse_pages(net.get_json(API, search_params(query, limit)))
+    return parse_pages(net.get_json(API, search_params(query, limit), ttl=TTL_LIST))
 
 
 def potd(day=None):
     day = day or date.today()
-    name = parse_potd_filename(net.get_json(API, potd_params(day)))
+    past = day < date.today()
+    name = parse_potd_filename(net.get_json(API, potd_params(day), ttl=TTL_PAST_DAY if past else HOUR))
     if not name:
         return None
-    found = parse_pages(net.get_json(API, files_params([name])))
+    found = parse_pages(net.get_json(API, files_params([name]), ttl=TTL_FILE))
     if not found:
         return None
     found[0].date = day.isoformat()
@@ -139,3 +144,7 @@ def daily(days=14, start=None):
         if c is not None:
             out.append(c)
     return out
+
+
+def all_topics(limit=48):
+    return everything(featured, list(TOPICS), max(4, limit // len(TOPICS)))

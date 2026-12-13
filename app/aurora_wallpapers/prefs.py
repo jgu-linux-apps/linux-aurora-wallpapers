@@ -3,9 +3,9 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, Gtk  # noqa: E402
+from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from . import schedule  # noqa: E402
+from . import cache, net, paths, schedule, timeutil, timer  # noqa: E402
 from .i18n import _  # noqa: E402
 from .providers import PROVIDERS  # noqa: E402
 
@@ -13,7 +13,8 @@ RESOLUTIONS = ((1920, 1080, "1920 × 1080 (Full HD)"), (2560, 1440, "2560 × 144
                (3840, 2160, "3840 × 2160 (4K)"))
 PICTURE = (("zoom", "Fill the screen (crop)"), ("scaled", "Fit inside (no crop)"), ("centered", "Centered"),
            ("spanned", "Span all screens"))
-SCHEMES = (("dark", "Dark"), ("light", "Light"), ("system", "Follow the system"))
+LIMITS = ((1024, "1 GB"), (2048, "2 GB"), (5120, "5 GB"), (10240, "10 GB"), (0, "No limit"))
+STYLES = (("black", "Black"), ("aurora", "Aurora"), ("system", "System"))
 
 
 def combo(title, subtitle, items, current):
@@ -25,10 +26,15 @@ def combo(title, subtitle, items, current):
     return row, keys
 
 
+def mb(n):
+    return _("{n} MB", n=max(0, round(n / 1024 / 1024)))
+
+
 class Preferences(Adw.PreferencesDialog):
-    def __init__(self, settings: Gio.Settings):
+    def __init__(self, settings: Gio.Settings, app=None):
         super().__init__(title=_("Preferences"), search_enabled=False)
         self.s = settings
+        self.app = app
         page = Adw.PreferencesPage(title=_("General"), icon_name="preferences-system-symbolic")
         self.add(page)
 
@@ -61,6 +67,15 @@ class Preferences(Adw.PreferencesDialog):
         settings.bind("manual-change-satisfies-schedule", manual, "active", Gio.SettingsBindFlags.DEFAULT)
         on.bind_property("active", manual, "sensitive", 2)
         auto.add(manual)
+        self.timer_row = Adw.ActionRow(title=_("System timer"), subtitle="…", css_classes=["property"])
+        auto.add(self.timer_row)
+        self.check_row = Adw.ActionRow(title=_("Last check"), subtitle="…", css_classes=["property"])
+        auto.add(self.check_row)
+        for key in ("auto-change-enabled", "change-time", "manual-change-satisfies-schedule"):
+            settings.connect(f"changed::{key}", lambda *_: self._check_status())
+        self._check_status()
+        settings.connect("changed::auto-change-enabled", lambda *_: GLib.timeout_add(1500, self._timer_status))
+        self._timer_status()
         page.add(auto)
 
         src = Adw.PreferencesGroup(title=_("Photo sources"),
@@ -85,11 +100,101 @@ class Preferences(Adw.PreferencesDialog):
         quality.add(lock)
         page.add(quality)
 
+        disk = Adw.PreferencesGroup(title=_("Disk space"),
+                                    description=_("When downloaded photos take more space than this, the least "
+                                                  "recently used are removed. Favorites, your own photos, the "
+                                                  "current wallpaper and the last five of the history are kept."))
+        lim, lim_keys = combo(_("Downloaded photos"), None, LIMITS, settings.get_uint("library-limit-mb"))
+        lim.connect("notify::selected", lambda r, _p: self._set_limit(lim_keys[r.get_selected()]))
+        disk.add(lim)
+        self.lib_row = Adw.ActionRow(title=_("Library"), subtitle="…")
+        folder = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"],
+                            tooltip_text=_("Open the folder"))
+        folder.connect("clicked", lambda *_: Gtk.FileLauncher.new(
+            Gio.File.new_for_path(paths.data_dir() + "/wallpapers")).launch(self.get_root(), None, None, None))
+        self.lib_row.add_suffix(folder)
+        disk.add(self.lib_row)
+        self.cache_row = Adw.ActionRow(title=_("Cache"), subtitle="…")
+        clear = Gtk.Button(label=_("Clear"), valign=Gtk.Align.CENTER)
+        clear.connect("clicked", lambda *_: self._clear_cache())
+        self.cache_row.add_suffix(clear)
+        disk.add(self.cache_row)
+        page.add(disk)
+        self._measure()
+
         look = Adw.PreferencesGroup(title=_("Appearance"))
-        sch, sch_keys = combo(_("Style"), None, SCHEMES, settings.get_string("color-scheme"))
-        sch.connect("notify::selected", lambda r, _p: settings.set_string("color-scheme", sch_keys[r.get_selected()]))
+        sch, sch_keys = combo(_("Style"), _("Aurora and System follow the light or dark mode of the system"),
+                              STYLES, settings.get_string("style"))
+        sch.connect("notify::selected", lambda r, _p: settings.set_string("style", sch_keys[r.get_selected()]))
         look.add(sch)
         page.add(look)
+
+    def _check_status(self):
+        svc = self.app.service if self.app else None
+        last = svc.last_check() if svc else None
+        self.check_row.set_visible(last is not None)
+        if last is None:
+            return
+        at, result, retry = last
+
+        def hm(dt):
+            return dt.astimezone().strftime("%H:%M")
+
+        def day(dt):
+            local, today = dt.astimezone(), timeutil.now().astimezone().date()
+            if local.date() == today:
+                return _("today at {time}", time=hm(dt))
+            return _("tomorrow at {time}", time=hm(dt)) if (local.date() - today).days == 1 else \
+                local.strftime("%d.%m %H:%M")
+        nxt = schedule.next_scheduled_moment(timeutil.now(), self.s.get_string("change-time"))
+        texts = {
+            "disabled": _("automatic change was off"),
+            "done-today": _("today's change is done; next {when}", when=day(nxt)),
+            "manual-counts": _("you set a wallpaper yourself, it counts as today's change; next {when}",
+                               when=day(nxt)),
+            "changed": _("the wallpaper was changed; next {when}", when=day(nxt)),
+            "due": _("changing the wallpaper…"),
+            "failed": _("no new photo (no internet or the sources failed); trying again {when}",
+                        when=day(retry) if retry else "—"),
+            "backoff": _("waiting after a failed try; trying again {when}", when=day(retry) if retry else "—"),
+        }
+        self.check_row.set_subtitle(f"{hm(at)} – {texts.get(result, result)}")
+
+    def _timer_status(self):
+        def show(st):
+            if not st.installed:
+                text = _("Not installed – install the app package to use the daily change")
+            elif st.enabled and st.active:
+                when = st.next_run.format("%H:%M") if st.next_run else "—"
+                text = _("On · next check at {time}", time=when)
+            else:
+                text = _("Off – nothing wakes up")
+            self.timer_row.set_subtitle(text)
+        timer.status(show)
+        return False
+
+    def _measure(self):
+        lib = self.app.library if self.app else None
+
+        def work():
+            return cache.size()
+        if lib is not None:
+            down, own = lib.usage()
+            self.lib_row.set_subtitle(_("Downloaded: {down} · your own: {own}", down=mb(down), own=mb(own)))
+        net.run(work, on_done=lambda n: self.cache_row.set_subtitle(
+            _("{size} – previews and source answers, downloaded again when needed", size=mb(n))))
+
+    def _set_limit(self, value):
+        self.s.set_uint("library-limit-mb", value)
+        if self.app is not None:
+            removed = self.app.trim()
+            if removed:
+                self.add_toast(Adw.Toast(title=_("Removed {n} old downloaded photos", n=len(removed))))
+            self._measure()
+
+    def _clear_cache(self):
+        net.run(cache.clear, on_done=lambda freed: (
+            self.add_toast(Adw.Toast(title=_("Freed {size}", size=mb(freed)))), self._measure()))
 
     @staticmethod
     def _two_digits(spin):

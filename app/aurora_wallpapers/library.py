@@ -182,6 +182,54 @@ class Library:
                 pass
         return True
 
+    # ---- disk space -------------------------------------------------------------------------
+    def _bytes(self, wp):
+        try:
+            return os.path.getsize(wp.file)
+        except OSError:
+            return 0
+
+    def usage(self):
+        """(bytes of downloaded photos, bytes of your own photos)."""
+        down = own = 0
+        for wp in self.all():
+            if wp.provider == "local":
+                own += self._bytes(wp)
+            else:
+                down += self._bytes(wp)
+        return down, own
+
+    def trim(self, limit_bytes, protect=(), keep_recent=5):
+        """Remove the least recently used downloaded photos until they fit in limit_bytes.
+
+        Never removed: your own photos, favorites, the ids in protect (the current wallpaper) and
+        the last keep_recent wallpapers of the history. Returns the removed ids."""
+        if limit_bytes <= 0:
+            return []
+        recent = []
+        for _seq, wid, _by, _at in reversed(self.history()):
+            if wid not in recent:
+                recent.append(wid)
+            if len(recent) >= keep_recent:
+                break
+        keep = set(protect) | set(recent)
+        downloaded = [w for w in self.all() if w.provider != "local"]
+        total = sum(self._bytes(w) for w in downloaded)
+        if total <= limit_bytes:
+            return []
+        used = self.last_used()
+        candidates = sorted((w for w in downloaded if not w.favorite and w.id not in keep),
+                            key=lambda w: (used.get(w.id) or w.added_at, w.id))
+        removed = []
+        for w in candidates:
+            if total <= limit_bytes:
+                break
+            size = self._bytes(w)
+            if self.remove(w.id):
+                removed.append(w.id)
+                total -= size
+        return removed
+
     # ---- history ----------------------------------------------------------------------------
     def add_history(self, wid, set_by, set_at):
         with self.db:

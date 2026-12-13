@@ -1,0 +1,15 @@
+[Unit]
+Description=Aurora Wallpapers: hourly check for the daily wallpaper change
+Documentation=https://github.com/jgu-linux-apps/linux-aurora-wallpapers
+
+[Timer]
+# The check only decides; the wallpaper changes once a day, at the time chosen in the app.
+OnCalendar=hourly
+# after power-off, sleep or a late login: run the missed check soon after start
+Persistent=true
+OnStartupSec=2min
+RandomizedDelaySec=5min
+Unit=linux-aurora-wallpapers.service
+
+[Install]
+WantedBy=timers.target

@@ -7,6 +7,8 @@ PKG=linux-aurora-wallpapers
 APP_ID=com.jgu.LinuxAuroraWallpapers
 VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' app/aurora_wallpapers/__init__.py)
 [ -n "$VERSION" ] || { echo "No VERSION in app/aurora_wallpapers/__init__.py" >&2; exit 1; }
+# REVISION=2 packaging/build.sh → 0.0.5-2: a rebuilt test package of the same version (apt sees an upgrade)
+DEBVER="$VERSION${REVISION:+-$REVISION}"
 grep -q "<release version=\"$VERSION\"" app/data/$APP_ID.metainfo.xml \
     || { echo "metainfo has no <release> for $VERSION" >&2; exit 1; }
 
@@ -30,6 +32,8 @@ install -m 644 app/data/$APP_ID.desktop "$SHARE/applications/"
 install -m 644 app/data/$APP_ID.metainfo.xml "$SHARE/metainfo/"
 install -m 644 app/data/$APP_ID.gschema.xml "$SHARE/glib-2.0/schemas/"
 install -m 644 app/data/$APP_ID.service "$SHARE/dbus-1/services/"
+install -D -m 644 app/data/systemd/$PKG.timer "$ROOT/usr/lib/systemd/user/$PKG.timer"
+install -D -m 644 app/data/systemd/$PKG.service "$ROOT/usr/lib/systemd/user/$PKG.service"
 (cd app/data/icons && find hicolor -name '*.svg' | while read -r f; do
     install -D -m 644 "$f" "$SHARE/icons/$f"; done)
 install -m 644 README.md "$SHARE/doc/$PKG/"
@@ -40,7 +44,7 @@ chmod -R u=rwX,go=rX "$SHARE"
 SIZE=$(du -sk "$ROOT/usr" | awk '{print $1}')
 cat > "$ROOT/DEBIAN/control" <<CTL
 Package: $PKG
-Version: $VERSION
+Version: $DEBVER
 Section: graphics
 Priority: optional
 Architecture: all
@@ -67,6 +71,6 @@ exit 0
 SH
 chmod 755 "$ROOT/DEBIAN/postinst"
 mkdir -p dist
-OUT="dist/${PKG}_${VERSION}_all.deb"
+OUT="dist/${PKG}_${DEBVER}_all.deb"
 dpkg-deb --root-owner-group --build "$ROOT" "$OUT" >/dev/null
 echo "$OUT"

@@ -118,6 +118,48 @@ class DBusContractTest(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.data, "state.json")),
                          "an idle hourly check must not write state.json")
 
+    def test_scheduled_check_changes_once_a_day(self):
+        keyfile = os.path.join(os.environ["XDG_CONFIG_HOME"], "glib-2.0", "settings", "keyfile")
+        with open(keyfile) as f:
+            original = f.read()
+        self.addCleanup(self.write_file, keyfile, original)
+        from gi.repository import GLib
+        kf = GLib.KeyFile()
+        kf.load_from_file(keyfile, GLib.KeyFileFlags.NONE)
+        group = "com/jgu/LinuxAuroraWallpapers"      # keys go into the app's group, wherever it is
+        kf.set_value(group, "auto-change-enabled", "true")
+        kf.set_value(group, "change-time", "'00:00'")
+        kf.save_to_file(keyfile)
+        self.assertEqual(via_gapplication("scheduled-check").returncode, 0)
+        first = self.wait_state(lambda s: not s["busy"] and s["current"])
+        self.assertEqual(first["current"]["set_by"], "scheduled")
+        self.assertIsNotNone(first["last_scheduled_success"])
+        self.assertIsNotNone(first["last_scheduled_attempt"])
+        self.assertTrue(wait_gone())
+        self.assertEqual(via_gapplication("scheduled-check").returncode, 0)
+        time.sleep(2)
+        second = self.state()
+        self.assertEqual(second["current"], first["current"], "the second check of the day changes nothing")
+        self.assertEqual(second["last_scheduled_success"], first["last_scheduled_success"])
+        self.assertTrue(wait_gone())
+
+    @staticmethod
+    def write_file(path, text):
+        with open(path, "w") as f:
+            f.write(text)
+
+    def wait_state(self, ready, timeout=20):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                s = self.state()
+                if ready(s):
+                    return s
+            except (OSError, ValueError):
+                pass
+            time.sleep(0.3)
+        self.fail("state.json did not reach the expected state: " + (open(os.path.join(self.data, "state.json")).read() if os.path.exists(os.path.join(self.data, "state.json")) else "missing"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

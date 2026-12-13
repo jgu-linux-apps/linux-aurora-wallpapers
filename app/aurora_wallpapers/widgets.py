@@ -77,7 +77,7 @@ def remote_texture(url, callback):
         for cb in _waiting.pop(url, []):
             cb(tex)
 
-    net.run(net.get_bytes, url, on_done=done, on_error=lambda _e: _waiting.pop(url, None))
+    net.run(net.get_image, url, on_done=done, on_error=lambda _e: _waiting.pop(url, None))
 
 
 def load_image(c, cache_dir, callback, large=False):

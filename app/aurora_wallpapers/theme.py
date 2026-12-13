@@ -1,7 +1,10 @@
-"""The Aurora look of the JGu series: dark by default, light as a full alternative, themed title bar.
+"""The look of the app: three styles, chosen in Preferences (GSettings key "style").
 
-The palette is the one of the other JGu apps (violet → cyan). Photos stay the main content, so
-the colour is kept to the window background glow, the accent and the "Set as wallpaper" button.
+- black (default): pure black like the approved mock-up, dark grey sidebar and cards, the Aurora
+  colours only in a thin line under the title bar, the accent and the main button;
+- aurora: the palette of the JGu series (violet → cyan glow), light or dark as the system is;
+- system: plain Libadwaita, light or dark as the system is, no colours of our own.
+Photos stay the main content in all three.
 """
 import gi
 
@@ -9,15 +12,23 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gtk  # noqa: E402
 
+GRAD_DARK = "linear-gradient(90deg, #a855f7, #22d3ee)"
 P = {
-    False: dict(bg="#f6f3ff", fg="#1f1a3a", view="#fcfbff", head="#f1edff", side="#efeaff", card="#fdfcff",
-                pop="#fbfaff", acc="#7c5cff", grad="linear-gradient(90deg, #7c5cff, #22b8e6)",
-                win="linear-gradient(135deg, #f6f2ff 0%, #eef8ff 55%, #fff4f8 100%)"),
-    True: dict(bg="#0c0e1a", fg="#ecebff", view="#13151f", head="#0e1020", side="#0f1120", card="#181a25",
-               pop="#161a2e", acc="#a855f7", grad="linear-gradient(90deg, #a855f7, #22d3ee)",
-               win="radial-gradient(ellipse at 12% -5%, alpha(#22d3ee,0.14), transparent 55%), "
-                   "radial-gradient(ellipse at 100% 105%, alpha(#a855f7,0.18), transparent 55%)"),
+    ("aurora", False): dict(bg="#f6f3ff", fg="#1f1a3a", view="#fcfbff", head="#f1edff", side="#efeaff",
+                            card="#fdfcff", pop="#fbfaff", acc="#7c5cff",
+                            grad="linear-gradient(90deg, #7c5cff, #22b8e6)",
+                            win="linear-gradient(135deg, #f6f2ff 0%, #eef8ff 55%, #fff4f8 100%)", line=None),
+    ("aurora", True): dict(bg="#0c0e1a", fg="#ecebff", view="#13151f", head="#0e1020", side="#0f1120",
+                           card="#181a25", pop="#161a2e", acc="#a855f7", grad=GRAD_DARK,
+                           win="radial-gradient(ellipse at 12% -5%, alpha(#22d3ee,0.14), transparent 55%), "
+                               "radial-gradient(ellipse at 100% 105%, alpha(#a855f7,0.18), transparent 55%)",
+                           line=None),
+    ("black", True): dict(bg="#000000", fg="#f2f2f5", view="#000000", head="#050506", side="#0d0d10",
+                          card="#151518", pop="#17171b", acc="#a855f7", grad=GRAD_DARK, win="none",
+                          line=GRAD_DARK),
 }
+SCHEMES = {"black": Adw.ColorScheme.FORCE_DARK, "aurora": Adw.ColorScheme.DEFAULT, "system": Adw.ColorScheme.DEFAULT}
+
 
 COMMON = """
 .aw-grid { background: transparent; }
@@ -27,7 +38,7 @@ COMMON = """
 .aw-tile-sub { font-size: 12px; opacity: 0.65; }
 .aw-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin: 8px;
             background: alpha(black, 0.55); color: white; }
-.aw-badge.current { background-image: linear-gradient(90deg, #7c5cff, #22b8e6); }
+.aw-badge.current { background: @accent_bg_color; }
 .aw-star { margin: 8px; color: #fde047; -gtk-icon-shadow: 0 1px 3px alpha(black, 0.6); }
 .aw-preview { border-radius: 18px; }
 .aw-now { padding: 10px; border-radius: 16px; background: alpha(@window_fg_color, 0.05); }
@@ -58,20 +69,25 @@ COMMON = """
            background: alpha(#22c55e, 0.16); color: #22c55e; }
 .aw-pill:hover { background: alpha(#22c55e, 0.26); }
 .aw-mini { border-radius: 99px; }
-.aw-topic:checked { background-image: linear-gradient(90deg, #7c5cff, #22b8e6); color: white; }
-.aw-link { font-weight: 600; }
+.aw-topic:checked { background: @accent_bg_color; color: @accent_fg_color; }
+.aw-link { font-weight: 600; color: @accent_color; }
+.aw-aurora-line { min-height: 0; }
+.aw-statusbar { border-top: 1px solid alpha(@window_fg_color, 0.08); }
+.aw-hero-box { background: alpha(@window_fg_color, 0.06); }
 """
 
 
-def _css(dark):
-    c = P[dark]
+def _css(style, dark):
+    c = P.get((style, dark if style == "aurora" else True))
+    if style == "system" or c is None:
+        return ""
     v = dict(window_bg=c["bg"], window_fg=c["fg"], view_bg=c["view"], view_fg=c["fg"], headerbar_bg=c["head"],
              headerbar_fg=c["fg"], sidebar_bg=c["side"], sidebar_fg=c["fg"], card_bg=c["card"], card_fg=c["fg"],
              popover_bg=c["pop"], popover_fg=c["fg"], dialog_bg=c["pop"], dialog_fg=c["fg"],
              accent_bg=c["acc"], accent_fg="#ffffff", accent=c["acc"])
     css = ":root {\n" + "".join(f"  --{k.replace('_', '-')}-color: {val};\n" for k, val in v.items()) + "}\n"
     css += "".join(f"@define-color {k}_color {val};\n" for k, val in v.items())
-    return css + f"""
+    css += f"""
 window.background {{ background-image: {c['win']}; }}
 headerbar {{ background: {c['head']}; box-shadow: inset 0 -1px alpha({c['fg']}, 0.08); }}
 button.suggested-action {{ background-image: {c['grad']}; color: white; }}
@@ -79,11 +95,21 @@ button.suggested-action {{ background-image: {c['grad']}; color: white; }}
 .aw-statusbar {{ border-top: 1px solid alpha({c['fg']}, 0.08); background: {c['head']}; }}
 .aw-link {{ color: {c['acc']}; }}
 .aw-hero-box {{ background: alpha({c['fg']}, 0.06); }}
+.navigation-sidebar > row:selected {{ background: alpha({c['fg']}, 0.09); }}
+.aw-topic:checked {{ background-image: {c['grad']}; color: white; }}
+.aw-badge.current {{ background-image: {c['grad']}; }}
 """
+    if c["line"]:      # black: the Aurora colours as a thin line under the title bars
+        css += f"""
+.aw-aurora-line {{ min-height: 2px; background-image: {c['line']}; opacity: 0.85; }}
+.aw-topic {{ background: {c['card']}; }}
+"""
+    return css
 
 
 class Theme:
-    def __init__(self):
+    def __init__(self, settings):
+        self.settings = settings
         display = Gdk.Display.get_default()
         self.provider = None
         if display is None:
@@ -92,12 +118,20 @@ class Theme:
         common.load_from_string(COMMON)
         Gtk.StyleContext.add_provider_for_display(display, common, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         Adw.StyleManager.get_default().connect("notify::dark", lambda *_: self.reload())
+        settings.connect("changed::style", lambda *_: self.reload())
         self.reload()
+
+    @property
+    def style(self):
+        value = self.settings.get_string("style")
+        return value if value in SCHEMES else "black"
 
     def reload(self):
         display = Gdk.Display.get_default()
+        if display is None:
+            return
         if self.provider is not None:
             Gtk.StyleContext.remove_provider_for_display(display, self.provider)
         self.provider = Gtk.CssProvider()
-        self.provider.load_from_string(_css(Adw.StyleManager.get_default().get_dark()))
+        self.provider.load_from_string(_css(self.style, Adw.StyleManager.get_default().get_dark()))
         Gtk.StyleContext.add_provider_for_display(display, self.provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)

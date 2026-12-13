@@ -80,7 +80,30 @@ class Service:
             failures=failures)
         if change:
             self.lib.set_meta("last_scheduled_attempt", timeutil.iso(now))
+        self._record_check(now, reason)
         return reason
+
+    def _record_check(self, at, result):
+        # kept in the library database, not in state.json: an idle check must not rewrite state.json
+        self.lib.set_meta("last_check_at", timeutil.iso(at))
+        self.lib.set_meta("last_check_result", result)
+
+    def last_check(self):
+        """(when, result, retry_at) of the last scheduled-check, or None if it never ran.
+
+        result: disabled, done-today, manual-counts, backoff, due (still running), changed, failed.
+        retry_at: when a failed change is tried again (backoff), else None."""
+        at = timeutil.parse(self.lib.meta("last_check_at"))
+        if at is None:
+            return None
+        result = self.lib.meta("last_check_result", "")
+        retry = None
+        if result in ("failed", "backoff"):
+            failures = int(self.lib.meta("scheduled_failures", "0") or 0)
+            attempt = timeutil.parse(self.lib.meta("last_scheduled_attempt"))
+            if attempt is not None and failures:
+                retry = attempt + schedule.backoff(failures)
+        return at, result, retry
 
     def scheduled_end(self, ok):
         """Second half: record the result of the change made for a "due" check."""
@@ -89,7 +112,9 @@ class Service:
         if ok:
             self.lib.set_meta("last_scheduled_success", timeutil.iso(self.clock()))
         self._publish(keep_error=not ok)
-        return "changed" if ok else "failed"
+        result = "changed" if ok else "failed"
+        self._record_check(timeutil.parse(self.lib.meta("last_check_at")) or self.clock(), result)
+        return result
 
     def scheduled_check(self):
         """Blocking variant that uses the local library only (tests, and the offline fallback)."""
@@ -97,6 +122,10 @@ class Service:
         if reason != "due":
             return reason
         return self.scheduled_end(self.change_now(set_by="scheduled"))
+
+    def refresh_state(self):
+        """Rewrite state.json after the library changed outside an action (e.g. photos trimmed)."""
+        self._publish(keep_error=True)
 
     def fail(self, code, message):
         return self._fail(code, message)

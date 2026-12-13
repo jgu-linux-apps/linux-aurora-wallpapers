@@ -55,6 +55,11 @@ def page_shell(title, subtitle=None):
     return Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True), col
 
 
+def aurora_line():
+    """A 2 px Aurora gradient under a title bar; only the black style gives it a height."""
+    return Gtk.Box(css_classes=["aw-aurora-line"], can_target=False)
+
+
 def dropdown(items, selected=0):
     dd = Gtk.DropDown.new_from_strings([_(label) for _k, label in items])
     dd.set_selected(selected)
@@ -117,11 +122,14 @@ class Window(Adw.ApplicationWindow):
     def _sidebar(self):
         tv = Adw.ToolbarView()
         hb = Adw.HeaderBar(show_end_title_buttons=False)
-        title = Gtk.Box(spacing=8)
-        title.append(Gtk.Image(icon_name=APP_ID, pixel_size=22))
+        # left-aligned like the list below (a title widget would be centred): icon over the row icons
+        title = Gtk.Box(spacing=12, margin_start=6)
+        title.append(Gtk.Image(icon_name=APP_ID, pixel_size=20))
         title.append(Gtk.Label(label=_("Aurora Wallpapers"), css_classes=["heading"]))
-        hb.set_title_widget(title)
+        hb.pack_start(title)
+        hb.set_title_widget(Gtk.Box())
         tv.add_top_bar(hb)
+        tv.add_top_bar(aurora_line())
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_top=6)
         self.lists = []
         for n, (heading, rows) in enumerate(((_("LIBRARY"), [(k, i, _(t)) for k, i, t in LIBRARY]),
@@ -210,6 +218,7 @@ class Window(Adw.ApplicationWindow):
     def _page(self, content, title, tag):
         tv = Adw.ToolbarView()
         tv.add_top_bar(self._header(""))
+        tv.add_top_bar(aurora_line())
         tv.set_content(content)
         return Adw.NavigationPage(child=tv, title=title, tag=tag)
 
@@ -439,7 +448,7 @@ class Window(Adw.ApplicationWindow):
     # Sources -------------------------------------------------------------------------------
     def _source_page(self, name):
         mod = wikimedia if name == "wikimedia" else nasa
-        topics = WM_TOPICS if name == "wikimedia" else NASA_TOPICS
+        topics = (("all", "All"),) + (WM_TOPICS if name == "wikimedia" else NASA_TOPICS)
         note = (_("Featured pictures chosen by the Commons community. Each photo keeps its own license.")
                 if name == "wikimedia" else
                 _("Photos from the NASA Image and Video Library. NASA is credited; no endorsement is implied."))
@@ -461,14 +470,18 @@ class Window(Adw.ApplicationWindow):
                 func, arg = mod.search, query
             else:
                 current[0] = topic
-                func, arg = (mod.featured if name == "wikimedia" else mod.topic), topic
+                if topic == "all":
+                    func, arg = mod.all_topics, None
+                else:
+                    func, arg = (mod.featured if name == "wikimedia" else mod.topic), topic
 
             def done(items):
                 if self.section != f"src:{name}":
                     return
                 widgets.fill_flow(fl, self._cards(self._keep(items)))
                 stack.set_visible_child_name("grid")
-            net.run(func, arg, 40, on_done=done, on_error=lambda _e: stack.set_visible_child_name("error"))
+            args = (48,) if arg is None else (arg, 40)
+            net.run(func, *args, on_done=done, on_error=lambda _e: stack.set_visible_child_name("error"))
 
         for key, label in topics:
             b = Gtk.ToggleButton(label=_(label), css_classes=["pill", "aw-topic"], group=group, active=group is None)
@@ -597,6 +610,7 @@ class Window(Adw.ApplicationWindow):
         rm.connect("clicked", lambda *_: self._confirm_remove(c))
         hb.pack_end(rm)
         tv.add_top_bar(hb)
+        tv.add_top_bar(aurora_line())
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24,
                        margin_start=24, margin_end=24)
@@ -849,7 +863,7 @@ class Window(Adw.ApplicationWindow):
 
     def show_preferences(self):
         from .prefs import Preferences
-        Preferences(self.settings).present(self)
+        Preferences(self.settings, self.app).present(self)
 
     def _on_close(self, *_):
         if self.refresh in self.svc.listeners:

@@ -21,6 +21,20 @@
   <url type="homepage">https://github.com/jgu-linux-apps/linux-aurora-wallpapers</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.0.5" date="2026-12-13">
+      <description>
+        <p>Daily automatic change with a systemd user timer that is on only while the feature is on,
+          catches up after the computer was off or asleep, and backs off when sources fail.
+          Three styles: Black (default, as in the design), Aurora and System.</p>
+      </description>
+    </release>
+    <release version="0.0.4" date="2026-12-13">
+      <description>
+        <p>Downloads and cache: busy sources are retried politely, cut downloads resume, source
+          answers and previews are cached (and used when offline), and downloaded photos stay within
+          a disk limit you choose. Preferences show the space used and can clear the cache.</p>
+      </description>
+    </release>
     <release version="0.0.3" date="2026-12-13">
       <description>
         <p>New window: Discover with the picture of the day and featured photos, search and filters,

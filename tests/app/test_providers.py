@@ -100,6 +100,24 @@ class SuitableTest(unittest.TestCase):
         self.assertEqual(plain('<a href="x">Jane&nbsp;Doe</a>\n (talk)'), "Jane Doe (talk)")
 
 
+class EverythingTest(unittest.TestCase):
+    def test_interleave_and_skip_failed_topic(self):
+        from aurora_wallpapers.providers.base import everything
+
+        def fetch(t, n):
+            if t == "bad":
+                raise net.NetError("HTTP 503", status=503)
+            return [Candidate(provider="x", ref=f"{t}{i}", title="") for i in range(n)] + \
+                [Candidate(provider="x", ref="shared", title="")]
+        got = [c.ref for c in everything(fetch, ["a", "bad", "b"], 2)]
+        self.assertEqual(got, ["a0", "b0", "a1", "b1", "shared"])
+
+    def test_all_failing_raises(self):
+        from aurora_wallpapers.providers.base import everything
+        with self.assertRaises(net.NetError):
+            everything(lambda t, n: (_ for _ in ()).throw(net.NetError("x")), ["a"], 2)
+
+
 class FetcherTest(unittest.TestCase):
     def setUp(self):
         self.wm = wikimedia.parse_pages(fixture("wikimedia_featured.json"))

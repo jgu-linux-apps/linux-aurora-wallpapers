@@ -14,7 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, VERSION, fetcher, iconsync, imageinfo, net, paths  # noqa: E402
+from . import APP_ID, VERSION, cache, fetcher, iconsync, imageinfo, net, paths, thumbs, timer  # noqa: E402
 from .background import GnomeBackground  # noqa: E402
 from .library import Library  # noqa: E402
 from .providers import PROVIDERS  # noqa: E402
@@ -22,8 +22,6 @@ from .service import Service  # noqa: E402
 from .state import StateStore  # noqa: E402
 
 INACTIVITY_MS = 5000
-SCHEMES = {"dark": Adw.ColorScheme.FORCE_DARK, "light": Adw.ColorScheme.FORCE_LIGHT,
-           "system": Adw.ColorScheme.DEFAULT}
 ACTION_ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons")   # flat folder, any theme
 
 
@@ -47,11 +45,14 @@ class App(Adw.Application):
         self.service = Service(self.library, StateStore(paths.state_file(data)), GnomeBackground(), self.settings)
         self._add_actions()
         self._apply_scheme()
-        self.settings.connect("changed::color-scheme", lambda *_: self._apply_scheme())
+        self.settings.connect("changed::style", lambda *_: self._apply_scheme())
+        self.settings.connect("changed::auto-change-enabled", lambda *_: self.sync_timer())
         # the dock icon follows the *system* style, not the app's own dark/light choice
         self._iface = Gio.Settings.new("org.gnome.desktop.interface")
         self._iface.connect("changed::color-scheme", lambda *_: self._sync_icon())
         self._sync_icon()
+        self.trim()
+        net.run(cache.prune)                         # small, in the background, at most once a start
         display = Gdk.Display.get_default()
         if display is not None:
             Gtk.IconTheme.get_for_display(display).add_search_path(ACTION_ICONS)
@@ -60,8 +61,9 @@ class App(Adw.Application):
         if self.window is None:
             from .theme import Theme
             from .window import Window
-            self.theme = Theme()
+            self.theme = Theme(self.settings)
             self.window = Window(self)
+            self.sync_timer()
         self.window.present()
 
     def do_shutdown(self):
@@ -70,7 +72,8 @@ class App(Adw.Application):
         Adw.Application.do_shutdown(self)
 
     def _apply_scheme(self):
-        Adw.StyleManager.get_default().set_color_scheme(SCHEMES.get(self.settings.get_string("color-scheme"),
+        from .theme import SCHEMES
+        Adw.StyleManager.get_default().set_color_scheme(SCHEMES.get(self.settings.get_string("style"),
                                                                      Adw.ColorScheme.FORCE_DARK))
 
     # ---- actions ----------------------------------------------------------------------------
@@ -109,8 +112,21 @@ class App(Adw.Application):
 
     def _scheduled_check(self):
         # the hourly check usually decides "nothing to do" and must not touch state.json then
-        if self.service.scheduled_begin() == "due":
+        reason = self.service.scheduled_begin()
+        if reason == "due":
             self.change_now_async("scheduled", on_finish=self.service.scheduled_end)
+        elif reason == "disabled":
+            self.sync_timer()           # turned off while the app was not running: stop waking up
+
+    def sync_timer(self, callback=None):
+        """Timer on exactly when automatic change is on; the app stays alive until systemctl answers."""
+        self.hold()
+
+        def done(st):
+            self.release()
+            if callback:
+                callback(st)
+        timer.sync(self.settings.get_boolean("auto-change-enabled"), done)
 
     def screen_shape(self):
         display = Gdk.Display.get_default()
@@ -145,7 +161,9 @@ class App(Adw.Application):
         def done(result):
             c, staged = result
             wp = self.library.import_candidate(c, staged)
-            finish(self.service.set(wp.id, set_by))
+            ok = self.service.set(wp.id, set_by)
+            self.trim()
+            finish(ok)
 
         def failed(exc):
             if self.service.change_now(set_by):          # local library fallback
@@ -173,7 +191,9 @@ class App(Adw.Application):
 
         def done(staged):
             try:
-                on_done(self.library.import_candidate(c, staged))
+                wp = self.library.import_candidate(c, staged)
+                self.trim(protect=wp.id)
+                on_done(wp)
             finally:
                 self.release()
 
@@ -183,6 +203,19 @@ class App(Adw.Application):
             finally:
                 self.release()
         net.run(fetcher.download, c, self.library, self.tmp_dir(), 0, 0, on_done=done, on_error=failed)
+
+    def trim(self, protect=None):
+        """Keep downloaded photos within the size limit; protect = a photo just downloaded."""
+        if protect:
+            self.library.set_meta("trim_protect", protect)
+        keep = self.library.meta("trim_protect")
+        removed = self.library.trim(self.settings.get_uint("library-limit-mb") * 1024 * 1024,
+                                    protect={self.service.current_id(), keep} - {None})
+        for wid in removed:
+            thumbs.forget(paths.cache_dir(), wid)
+        if removed:
+            self.service.refresh_state()
+        return removed
 
     def tmp_dir(self):
         return os.path.join(paths.cache_dir(), "downloads")

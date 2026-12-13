@@ -174,6 +174,19 @@ Timer unit: `OnCalendar=hourly`, `Persistent=true`, `OnStartupSec=2min`,
 during sleep. The change therefore happens at most about an hour after the chosen time, or at
 the first check after the computer is switched on.
 
+### The timer
+
+`/usr/lib/systemd/user/linux-aurora-wallpapers.timer` (`OnCalendar=hourly`, `Persistent=true`,
+`OnStartupSec=2min`, `RandomizedDelaySec=5min`) starts `linux-aurora-wallpapers.service`, a oneshot
+that runs `gapplication action com.jgu.LinuxAuroraWallpapers scheduled-check`.
+
+- The app enables the timer (`systemctl --user enable --now`) when `auto-change-enabled` becomes
+  `true`, and disables it when it becomes `false`: while the feature is off, nothing wakes up.
+- If the key is turned off while the app is not running, the next `scheduled-check` returns
+  "disabled" and disables the timer itself. A client that turns the key **on** while the app is
+  not running (the extension, 0.0.6) must also start the app once, so the timer gets enabled.
+- `AURORA_WALLPAPERS_NO_SYSTEMD=1` turns all `systemctl` calls off (tests).
+
 ## 5. Compatibility
 
 - Adding keys to `state.json` or GSettings does not change `version`.

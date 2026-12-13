@@ -6,6 +6,7 @@ APP="$ROOT/app/bin/linux-aurora-wallpapers"
 NAME=com.jgu.LinuxAuroraWallpapers
 export GSETTINGS_SCHEMA_DIR="$ROOT/build/schemas"
 export AURORA_WALLPAPERS_LANG=${AURORA_WALLPAPERS_LANG:-pl}
+export AURORA_WALLPAPERS_NO_SYSTEMD=1
 export NO_AT_BRIDGE=1 GTK_A11Y=none    # the nested session has no AT-SPI registry
 
 gsettings set org.gnome.shell disable-user-extensions false
@@ -13,7 +14,7 @@ gsettings set org.gnome.shell disable-user-extensions false
 gsettings set org.gnome.shell enabled-extensions "['aw-test-helper@jgu', 'randomwallpaper@iflow.space']"
 gsettings set org.gnome.desktop.interface color-scheme "${COLOR_SCHEME:-prefer-dark}"
 gsettings set $NAME window-maximized true
-gsettings set $NAME color-scheme "${APP_SCHEME:-dark}"     # the app's own style setting
+gsettings set $NAME style "${APP_STYLE:-black}"     # the app's own style: black, aurora, system
 
 gnome-shell --headless --virtual-monitor 1366x768 > "$OUT/shell.log" 2>&1 &
 cleanup() { kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; }
@@ -53,10 +54,13 @@ side ${WM_Y:-426} 10;    shot 06-wikimedia
 side ${NASA_Y:-464} 10;  shot 07-nasa
 side ${HIST_Y:-333} 3;   shot 08-history
 gapplication action $NAME preferences; sleep 2; shot 08b-preferences
+ev "$PTR d.notify_absolute_motion(t, 680, 500); return true" >/dev/null; sleep 0.3
+for _ in $(seq 12); do ev "$PTR d.notify_discrete_scroll(t, Clutter.ScrollDirection.DOWN, Clutter.ScrollSource.WHEEL); return true" >/dev/null; sleep 0.1; done
+sleep 2; shot 08c-preferences-disk
 KB='global._awKeyboard ??= global.stage.context.get_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE); const k = global._awKeyboard; const t = GLib.get_monotonic_time();'
 ev "$KB k.notify_keyval(t, Clutter.KEY_Escape, Clutter.KeyState.PRESSED); return true" >/dev/null
 ev "$KB k.notify_keyval(t, Clutter.KEY_Escape, Clutter.KeyState.RELEASED); return true" >/dev/null; sleep 1
-COLOR=$(gsettings get $NAME color-scheme); echo "color-scheme=$COLOR"
+echo "style=$(gsettings get $NAME style)"
 side ${DISC_Y:-181} 4
 # narrow window: the sidebar collapses into a back-navigation layout
 ev "const w = global.get_window_actors().map(a => a.meta_window).find(m => m.title === 'Aurora Wallpapers'); w.unmaximize(); w.move_resize_frame(false, 400, 40, 420, 720); return true" >/dev/null
@@ -65,4 +69,5 @@ shot 09-narrow
 ev "return global.get_window_actors().map(a => { const r = a.meta_window.get_frame_rect(); return [a.meta_window.title, r.x, r.y, r.width, r.height]; })"
 echo "== state.json"; cat "$XDG_DATA_HOME/linux-aurora-wallpapers/state.json"
 echo "== library"; ls -la "$XDG_DATA_HOME/linux-aurora-wallpapers/wallpapers" 2>/dev/null
+echo "== cache"; du -sh "$XDG_CACHE_HOME/linux-aurora-wallpapers"/* 2>/dev/null
 echo "== nested wallpaper"; gsettings get org.gnome.desktop.background picture-uri

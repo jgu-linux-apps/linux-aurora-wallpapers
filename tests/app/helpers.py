@@ -42,6 +42,9 @@ class FakeSettings:
     def get_string(self, key):
         return str(self.values[key])
 
+    def get_uint(self, key):
+        return int(self.values[key])
+
 
 class Clock:
     def __init__(self, start=None):

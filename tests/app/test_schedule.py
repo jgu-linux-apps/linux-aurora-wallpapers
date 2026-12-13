@@ -76,5 +76,14 @@ class ScheduleTest(unittest.TestCase):
             time.tzset()
 
 
+
+class NextMomentTest(unittest.TestCase):
+    def test_today_or_tomorrow(self):
+        from datetime import datetime
+        now = datetime(2026, 12, 13, 7, 0).astimezone()
+        self.assertEqual(schedule.next_scheduled_moment(now, "08:00").hour, 8)
+        self.assertEqual(schedule.next_scheduled_moment(now, "08:00").day, 13)
+        self.assertEqual(schedule.next_scheduled_moment(now, "06:00").day, 14)
+
 if __name__ == "__main__":
     unittest.main()

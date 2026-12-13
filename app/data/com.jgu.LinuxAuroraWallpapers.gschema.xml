@@ -48,14 +48,20 @@
       <summary>Also set the lock screen picture</summary>
     </key>
     <!-- app only -->
-    <key name="color-scheme" type="s">
+    <key name="library-limit-mb" type="u">
+      <default>2048</default>
+      <summary>Most disk space for downloaded photos, in MB (0 = no limit)</summary>
+      <description>The least recently used downloaded photos are removed first. Favorites, your own
+        photos, the current wallpaper and the last few of the history are never removed.</description>
+    </key>
+    <key name="style" type="s">
       <choices>
-        <choice value="dark"/>
-        <choice value="light"/>
+        <choice value="black"/>
+        <choice value="aurora"/>
         <choice value="system"/>
       </choices>
-      <default>'dark'</default>
-      <summary>App style: dark (default), light or follow the system</summary>
+      <default>'black'</default>
+      <summary>App style: black (default), Aurora or plain system style</summary>
     </key>
     <key name="window-width" type="i">
       <default>1120</default>

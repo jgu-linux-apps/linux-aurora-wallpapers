@@ -1,0 +1,8 @@
+[Unit]
+Description=Aurora Wallpapers: daily wallpaper check
+Documentation=https://github.com/jgu-linux-apps/linux-aurora-wallpapers
+
+[Service]
+Type=oneshot
+# Wakes the app over D-Bus (it starts without a window, decides, maybe changes, and exits).
+ExecStart=/usr/bin/gapplication action com.jgu.LinuxAuroraWallpapers scheduled-check

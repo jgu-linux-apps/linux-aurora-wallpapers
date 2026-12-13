@@ -7,7 +7,7 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 > photo sources (Wikimedia Commons, NASA, Openverse, optional Bing), the daily automatic change
 > and the GNOME Shell panel extension follow in the next versions.
 
-## Features (0.0.3)
+## Features (0.0.5)
 
 - **Discover**: the Wikimedia Commons picture of the day, featured photos from Wikimedia Commons
   and NASA, search, and filters for shape (landscape, panorama), resolution and source.
@@ -23,19 +23,33 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 - Set as wallpaper for the desktop and the lock screen (one picture on all monitors).
 - A banner when another enabled extension also changes the wallpaper.
 - Preferences: automatic change time, photo sources, minimum resolution, position, lock screen,
-  and the style: dark (default), light or follow the system. Polish and English.
+  disk space and the style. Polish and English.
+- Downloads that survive a bad connection: busy sources are retried after the time they ask for,
+  cut downloads resume where they stopped, and incomplete files are never used.
+- A cache for source answers and previews (about 300 MB at most): browsing is faster, and works
+  with older results when offline. **Preferences → Disk space** shows the space used and clears it.
+- Downloaded photos stay within a limit (2 GB by default): the least recently used go first.
+  Favorites, your own photos, the current wallpaper and the last five of the history are kept.
 - No background process. The app exports its actions over D-Bus and is started on demand.
 
-The daily automatic change itself (a systemd user timer) arrives in 0.0.5; the setting is already there.
+- **Daily automatic change** at the time you choose (Preferences → Automatic change). A systemd
+  user timer checks once an hour and changes the wallpaper once a day; after the computer was off
+  or asleep it catches up soon after start. When the sources fail it tries again later (50 min,
+  then longer, at most 6 h). A wallpaper you set yourself after the chosen time counts as that
+  day's change (can be turned off). With automatic change off, the timer is off too.
+- Three styles: **Black** (default), **Aurora** (the series' colours, light or dark as the system)
+  and **System** (plain GNOME look).
 
 ## Install
 
 ```bash
-sudo apt install ./linux-aurora-wallpapers_0.0.2_all.deb
+sudo apt install ./linux-aurora-wallpapers_0.0.5_all.deb
 ```
 
 Requirements: Ubuntu 24.04 or newer with GNOME (tested on Ubuntu 26.10, GNOME 51), Python 3.12+,
-GTK 4 and libadwaita 1.6+.
+GTK 4, libadwaita 1.7+ and libsoup 3.
+
+Before removing the package, turn automatic change off (Preferences), so the timer is disabled.
 
 ## Where the data lives
 
@@ -43,7 +57,7 @@ GTK 4 and libadwaita 1.6+.
 |---|---|
 | Photos and the library database | `~/.local/share/linux-aurora-wallpapers/` |
 | State read by the panel extension | `~/.local/share/linux-aurora-wallpapers/state.json` |
-| Thumbnails | `~/.cache/linux-aurora-wallpapers/` |
+| Thumbnails, previews, source answers, unfinished downloads (can be deleted) | `~/.cache/linux-aurora-wallpapers/` |
 | Settings | GSettings `com.jgu.LinuxAuroraWallpapers` |
 
 ## Architecture
@@ -74,6 +88,10 @@ python3 tools/make_icons.py              # regenerate the icons
 
 ## Version history
 
+- **0.0.5** – daily automatic change with a systemd user timer (on only while the feature is on),
+  styles Black (default), Aurora and System.
+- **0.0.4** – downloads and cache: polite retries (Retry-After), resumed downloads, cached source
+  answers and previews with offline fallback, disk limit for downloaded photos, disk space settings.
 - **0.0.3** – new window after the approved design (Discover, Daily, Favorites, Downloads, History,
   source pages, status bar), Wikimedia Commons and NASA as photo sources with search and filters,
   downloads with author and license, preferences, dark style by default.

@@ -5,6 +5,7 @@ import unittest
 
 from helpers import Clock, FakeBackground, FakeSettings, TempDirTest, make_image
 
+from aurora_wallpapers import schedule
 from aurora_wallpapers.library import Library
 from aurora_wallpapers.service import Service
 from aurora_wallpapers.state import StateStore
@@ -135,6 +136,24 @@ class ScheduledCheckTest(Base, unittest.TestCase):
         self.assertEqual(self.svc.scheduled_check(), "done-today")
         self.clock.advance(days=1)
         self.assertEqual(self.svc.scheduled_check(), "changed")
+
+    def test_last_check_is_recorded(self):
+        self.assertIsNone(self.svc.last_check())
+        self.svc.scheduled_check()
+        at, result, retry = self.svc.last_check()
+        self.assertEqual((result, retry), ("changed", None))
+        self.assertEqual(at, self.clock())
+        self.clock.advance(hours=1)
+        self.svc.scheduled_check()
+        self.assertEqual(self.svc.last_check()[1], "done-today")
+
+    def test_failed_check_tells_when_it_retries(self):
+        for wid in self.ids:
+            self.lib.remove(wid)                                     # nothing to change to
+        self.assertEqual(self.svc.scheduled_check(), "failed")
+        _at, result, retry = self.svc.last_check()
+        self.assertEqual(result, "failed")
+        self.assertEqual(retry, self.clock() + schedule.backoff(1))
 
     def test_manual_change_after_the_moment_counts(self):
         self.svc.set(self.ids[0])                                    # manual at 09:00, after 08:00

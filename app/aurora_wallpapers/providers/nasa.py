@@ -6,13 +6,15 @@ shown). Search results only list renditions; an item without a ~large (1920 px) 
 small for a wallpaper and is skipped. The exact size comes from metadata.json.
 """
 from .. import net
-from .base import Candidate, plain
+from .base import Candidate, everything, plain
 
 API = "https://images-api.nasa.gov"
 NAME = "nasa"
 LABEL = "NASA"
 LICENSE = "NASA media (public domain in the USA)"
 LICENSE_URL = "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+TTL_SEARCH = 24 * 3600
+TTL_META = 30 * 24 * 3600
 TOPICS = {
     "earth": "earth from space",
     "nebula": "nebula hubble",
@@ -69,7 +71,7 @@ def apply_metadata(c, meta):
 
 # ---- network calls (run in worker threads) ------------------------------------------------------
 def search(query, limit=30):
-    return parse_search(net.get_json(f"{API}/search", search_params(query, limit)))
+    return parse_search(net.get_json(f"{API}/search", search_params(query, limit), ttl=TTL_SEARCH))
 
 
 def topic(key, limit=30):
@@ -77,7 +79,11 @@ def topic(key, limit=30):
 
 
 def refine(c):
-    location = net.get_json(f"{API}/metadata/{c.ref}").get("location")
+    location = net.get_json(f"{API}/metadata/{c.ref}", ttl=TTL_META).get("location")
     if location:
-        apply_metadata(c, net.get_json(location))
+        apply_metadata(c, net.get_json(location, ttl=TTL_META))
     return c
+
+
+def all_topics(limit=48):
+    return everything(topic, list(TOPICS), max(4, limit // len(TOPICS)))

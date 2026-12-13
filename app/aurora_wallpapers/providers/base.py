@@ -55,3 +55,27 @@ def suitable(c, min_w, min_h, orientation="landscape", screen=(16, 9)):
     if not c.size_exact and c.width >= RENDITION_CAP:
         return True          # a capped preview size: the original is at least this big, checked before use
     return is_sharp_enough(c.width, c.height, min_w, min_h, *screen)
+
+
+def interleave(lists):
+    """[[a1, a2], [b1, b2]] → [a1, b1, a2, b2], without repeats: a mix of topics side by side."""
+    out, seen = [], set()
+    for i in range(max((len(x) for x in lists), default=0)):
+        for x in lists:
+            if i < len(x) and x[i].key not in seen:
+                seen.add(x[i].key)
+                out.append(x[i])
+    return out
+
+
+def everything(fetch_topic, topics, per_topic):
+    """All topics of a source mixed; a topic that fails is skipped, all failing raises the first error."""
+    lists, errors = [], []
+    for t in topics:
+        try:
+            lists.append(fetch_topic(t, per_topic))
+        except Exception as e:          # noqa: BLE001 – network errors of one topic only
+            errors.append(e)
+    if not lists and errors:
+        raise errors[0]
+    return interleave(lists)
