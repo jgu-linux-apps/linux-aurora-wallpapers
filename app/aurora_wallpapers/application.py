@@ -1,24 +1,30 @@
 """The GApplication: one instance on the session bus, actions exported over D-Bus (shared/protocol.md).
 
 Started from the app grid it opens the window. Started by D-Bus activation (--gapplication-service)
-it opens no window, runs the requested action and exits after a short idle time.
+it opens no window, runs the requested action and exits after a short idle time. Actions that use
+the network hold the application until they are done, so a D-Bus-started service never exits
+in the middle of a download.
 """
+import os
 import sys
 
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, VERSION, iconsync, paths  # noqa: E402
+from . import APP_ID, VERSION, fetcher, iconsync, imageinfo, net, paths  # noqa: E402
 from .background import GnomeBackground  # noqa: E402
 from .library import Library  # noqa: E402
+from .providers import PROVIDERS  # noqa: E402
 from .service import Service  # noqa: E402
 from .state import StateStore  # noqa: E402
 
-ACTIONS = ("next", "previous", "change-now", "set", "scheduled-check")
 INACTIVITY_MS = 5000
+SCHEMES = {"dark": Adw.ColorScheme.FORCE_DARK, "light": Adw.ColorScheme.FORCE_LIGHT,
+           "system": Adw.ColorScheme.DEFAULT}
+ACTION_ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons")   # flat folder, any theme
 
 
 class App(Adw.Application):
@@ -28,8 +34,8 @@ class App(Adw.Application):
         self.settings = None
         self.library = None
         self.service = None
-        self.theme = None
         self.window = None
+        self._changing = False
 
     # ---- life cycle -------------------------------------------------------------------------
     def do_startup(self):
@@ -40,9 +46,15 @@ class App(Adw.Application):
         self.library = Library(data)
         self.service = Service(self.library, StateStore(paths.state_file(data)), GnomeBackground(), self.settings)
         self._add_actions()
-        style = Adw.StyleManager.get_default()
-        style.connect("notify::dark", lambda *_: self._sync_icon())
+        self._apply_scheme()
+        self.settings.connect("changed::color-scheme", lambda *_: self._apply_scheme())
+        # the dock icon follows the *system* style, not the app's own dark/light choice
+        self._iface = Gio.Settings.new("org.gnome.desktop.interface")
+        self._iface.connect("changed::color-scheme", lambda *_: self._sync_icon())
         self._sync_icon()
+        display = Gdk.Display.get_default()
+        if display is not None:
+            Gtk.IconTheme.get_for_display(display).add_search_path(ACTION_ICONS)
 
     def do_activate(self):
         if self.window is None:
@@ -57,42 +69,129 @@ class App(Adw.Application):
             self.library.close()
         Adw.Application.do_shutdown(self)
 
+    def _apply_scheme(self):
+        Adw.StyleManager.get_default().set_color_scheme(SCHEMES.get(self.settings.get_string("color-scheme"),
+                                                                     Adw.ColorScheme.FORCE_DARK))
+
     # ---- actions ----------------------------------------------------------------------------
     def _add_actions(self):
-        simple = {"next": self.service.next, "previous": self.service.previous,
-                  "change-now": self.service.change_now, "scheduled-check": self.service.scheduled_check}
-        for name, func in simple.items():
-            act = Gio.SimpleAction.new(name, None)
-            # the hourly check usually decides "nothing to do"; it must not rewrite state.json then
-            act.connect("activate", lambda _a, _p, f=func, b=(name != "scheduled-check"): self._run(f, busy=b))
+        def add(name, func, ptype=None):
+            act = Gio.SimpleAction.new(name, GLib.VariantType.new(ptype) if ptype else None)
+            act.connect("activate", lambda _a, p: func(p))
             self.add_action(act)
-        act = Gio.SimpleAction.new("set", GLib.VariantType.new("s"))
-        act.connect("activate", lambda _a, p: self._run(self.service.set, p.get_string()))
-        self.add_action(act)
-        about = Gio.SimpleAction.new("about", None)
-        about.connect("activate", lambda *_: self.window and self.window.show_about())
-        self.add_action(about)
+        add("set", lambda p: self._run(self.service.set, p.get_string()), "s")
+        add("previous", lambda _p: self._run(self.service.previous))
+        add("next", lambda _p: self._next())
+        add("change-now", lambda _p: self.change_now_async("change-now"))
+        add("scheduled-check", lambda _p: self._scheduled_check())
+        add("about", lambda _p: self.window and self.window.show_about())
+        add("preferences", lambda _p: self.window and self.window.show_preferences())
         self.set_accels_for_action("win.import", ["<Control>o"])
         self.set_accels_for_action("app.change-now", ["<Control>r"])
+        self.set_accels_for_action("app.preferences", ["<Control>comma"])
 
-    def _run(self, func, *args, busy=True):
-        # hold() keeps a D-Bus-started service alive until the action is done; in 0.0.2 every action
-        # is quick and local, from 0.0.3 on the same pattern covers downloads.
+    def _run(self, func, *args):
         self.hold()
         try:
-            if busy:
-                self.service.set_busy(True)
+            self.service.set_busy(True)
             return func(*args)
         finally:
-            if busy and self.service.store.load()["busy"]:
+            if self.service.store.load()["busy"]:
                 self.service.set_busy(False)
             self._sync_icon()
             self.release()
 
+    def _next(self):
+        if self.service.build_state()["can_next"]:
+            self._run(self.service.next)
+        else:
+            self.change_now_async("next")
+
+    def _scheduled_check(self):
+        # the hourly check usually decides "nothing to do" and must not touch state.json then
+        if self.service.scheduled_begin() == "due":
+            self.change_now_async("scheduled", on_finish=self.service.scheduled_end)
+
+    def screen_shape(self):
+        display = Gdk.Display.get_default()
+        best = (16, 9)
+        if display is not None:
+            area = 0
+            for mon in display.get_monitors():
+                g = mon.get_geometry()
+                if g.width * g.height > area:
+                    area, best = g.width * g.height, imageinfo.screen_shape(g.width, g.height)
+        return best
+
+    def change_now_async(self, set_by, on_finish=None):
+        """A new photo from the sources in order; the local library if they fail."""
+        if self._changing:
+            return
+        self._changing = True
+        self.hold()
+        self.service.set_busy(True)
+        order = [p for p in self.settings.get_strv("providers") if p in PROVIDERS]
+        min_w, min_h = self.settings.get_uint("min-width"), self.settings.get_uint("min-height")
+
+        def finish(ok):
+            self._changing = False
+            if self.service.store.load()["busy"]:
+                self.service.set_busy(False)
+            if on_finish:
+                on_finish(ok)
+            self._sync_icon()
+            self.release()
+
+        def done(result):
+            c, staged = result
+            wp = self.library.import_candidate(c, staged)
+            finish(self.service.set(wp.id, set_by))
+
+        def failed(exc):
+            if self.service.change_now(set_by):          # local library fallback
+                finish(True)
+                return
+            if isinstance(exc, net.NetError) and (exc.offline or not net.online()):
+                self.service.fail("offline", "No internet connection and no other photo in the library")
+            else:
+                self.service.fail("providers-failed", f"The photo sources gave no new photo: {exc}")
+            finish(False)
+
+        if not order or not net.online():
+            failed(net.NetError("offline", offline=not net.online()))
+            return
+        net.run(fetcher.fetch_new, order, self.library.known_keys(), self.library, self.tmp_dir(), min_w, min_h,
+                None, self.screen_shape(), on_done=done, on_error=failed)
+
+    def fetch_candidate(self, c, on_done, on_error):
+        """Download a photo the user picked (no sharpness rule: it is the user's choice) into the library."""
+        existing = self.library.find(c.provider, c.ref)
+        if existing is not None and os.path.exists(existing.file):
+            on_done(existing)
+            return
+        self.hold()
+
+        def done(staged):
+            try:
+                on_done(self.library.import_candidate(c, staged))
+            finally:
+                self.release()
+
+        def failed(exc):
+            try:
+                on_error(exc)
+            finally:
+                self.release()
+        net.run(fetcher.download, c, self.library, self.tmp_dir(), 0, 0, on_done=done, on_error=failed)
+
+    def tmp_dir(self):
+        return os.path.join(paths.cache_dir(), "downloads")
+
     def _sync_icon(self):
         try:
-            iconsync.sync(Adw.StyleManager.get_default().get_dark())
-        except OSError:
+            dark = "dark" in Gio.Settings.new("org.gnome.desktop.interface").get_string("color-scheme")
+            iconsync.sync(dark)
+        except (OSError, GLib.Error):
             pass
 
 

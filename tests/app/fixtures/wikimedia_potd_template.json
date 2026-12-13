@@ -1,0 +1,23 @@
+{
+ "batchcomplete": true,
+ "query": {
+  "pages": [
+   {
+    "pageid": 173238680,
+    "ns": 10,
+    "title": "Template:Potd/2026-12-13",
+    "revisions": [
+     {
+      "slots": {
+       "main": {
+        "contentmodel": "wikitext",
+        "contentformat": "text/x-wiki",
+        "content": "{{Potd filename|1= Apollo 17 Harrison H. Schmitt and Tracy's Rock - AS17-140-21493+AS17-140-21497 2025.jpg\n<!--DON'T EDIT BELOW THIS LINE. IT FILLS OUT THE REST FOR YOU. \n-->|2=2026|3=12|4=13}}"
+       }
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

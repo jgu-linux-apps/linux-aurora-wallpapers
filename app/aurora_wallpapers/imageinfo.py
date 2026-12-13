@@ -33,3 +33,15 @@ def visible_size(width, height, screen_w=16, screen_h=9):
 def is_sharp_enough(width, height, min_w, min_h, screen_w=16, screen_h=9):
     vw, vh = visible_size(width, height, screen_w, screen_h)
     return vw >= min_w and vh >= min_h
+
+
+STANDARD_SHAPES = ((16, 9), (16, 10), (21, 9), (32, 9), (4, 3), (3, 2), (5, 4))
+
+
+def screen_shape(width, height):
+    """The standard shape closest to a screen size (1366×768 is 16:9), or the exact size if none is close."""
+    if width <= 0 or height <= 0:
+        return 16, 9
+    ratio = width / height
+    best = min(STANDARD_SHAPES, key=lambda s: abs(s[0] / s[1] - ratio))
+    return best if abs(best[0] / best[1] - ratio) / ratio < 0.01 else (width, height)

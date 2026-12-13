@@ -1,0 +1,69 @@
+{
+ "continue": {
+  "iistart": "2025-08-03T13:34:54Z",
+  "continue": "||"
+ },
+ "query": {
+  "pages": [
+   {
+    "pageid": 171454045,
+    "ns": 6,
+    "title": "File:Apollo 17 Harrison H. Schmitt and Tracy's Rock - AS17-140-21493+AS17-140-21497 2025.jpg",
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "size": 88137951,
+      "width": 17758,
+      "height": 8463,
+      "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg/960px-Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "thumbwidth": 960,
+      "thumbheight": 458,
+      "responsiveUrls": {
+       "2": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg/1920px-Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      "thumbattribs": {
+       "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg/960px-Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+       "decoding": "async",
+       "loading": "lazy",
+       "width": 960,
+       "height": 458,
+       "srcset": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg/1920px-Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail 2x"
+      },
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Apollo_17_Harrison_H._Schmitt_and_Tracy%27s_Rock_-_AS17-140-21493%2BAS17-140-21497_2025.jpg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/171454045",
+      "extmetadata": {
+       "ObjectName": {
+        "value": "Apollo 17 Harrison H. Schmitt and Tracy's Rock - AS17-140-21493+AS17-140-21497 2025",
+        "source": "mediawiki-metadata"
+       },
+       "DateTimeOriginal": {
+        "value": "1972-12-13",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<ul><li><a href=\"//commons.wikimedia.org/wiki/File:Tracy%27s_Rock_(Split_Rock),_AS17-140-21497.jpg\" title=\"File:Tracy's Rock (Split Rock), AS17-140-21497.jpg\">File:Tracy's Rock (Split Rock), AS17-140-21497.jpg</a> <a rel=\"nofollow\" class=\"external text\" href=\"https://tothemoon.im-ldi.com/gallery/Apollo/17/6#AS17-140-21493\">AS17-140-21493</a></li>\n<li><a href=\"//commons.wikimedia.org/wiki/File:Tracy%27s_Rock_(Split_Rock),_AS17-140-21493.jpg\" title=\"File:Tracy's Rock (Split Rock), AS17-140-21493.jpg\">File:Tracy's Rock (Split Rock), AS17-140-21493.jpg</a> <a rel=\"nofollow\" class=\"external text\" href=\"https://tothemoon.im-ldi.com/gallery/Apollo/17/6#AS17-140-21497\">AS17-140-21497</a></li></ul>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/Category:Eugene_A._Cernan\" title=\"Category:Eugene A. Cernan\">Eugene A. Cernan</a><br>Photomontage by <a href=\"//commons.wikimedia.org/wiki/User:Grunpfnul\" title=\"User:Grunpfnul\">User:Grunpfnul</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       }
+      },
+      "mime": "image/jpeg"
+     }
+    ]
+   }
+  ]
+ }
+}

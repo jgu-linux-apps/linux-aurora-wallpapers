@@ -7,18 +7,26 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 > photo sources (Wikimedia Commons, NASA, Openverse, optional Bing), the daily automatic change
 > and the GNOME Shell panel extension follow in the next versions.
 
-## Features (0.0.2)
+## Features (0.0.3)
 
-- Library of your own photos: add with the **+** button (or Ctrl+O). Files are copied into the
-  library; the originals are not touched. The same photo is never added twice.
-- Large preview with author, license, source, resolution and date.
-- **Set as wallpaper** for the desktop and the lock screen (one picture on all monitors, GNOME "zoom").
-- Favorites, history, previous / next / change now (Ctrl+R).
-- A warning on photos that would look soft on a 1920×1080 screen after cropping.
-- A banner when another enabled extension also changes the wallpaper
-  (for example Bing Wallpaper or Random Wallpaper): the two would overwrite each other.
-- Aurora theme, light and dark, following the system. Polish and English.
+- **Discover**: the Wikimedia Commons picture of the day, featured photos from Wikimedia Commons
+  and NASA, search, and filters for shape (landscape, panorama), resolution and source.
+- **Daily**: the pictures of the day of the last two weeks.
+- **Sources**: Wikimedia Commons (featured pictures by topic) and the NASA Image and Video Library
+  (Earth, nebulae, galaxies, auroras, Mars, James Webb), each with its own search.
+- Only photos that stay sharp on your screen after cropping are offered (1920×1080 or more by
+  default; never scaled up). Every photo keeps its author, license and source link.
+- Preview with **Set as wallpaper**, **Download** and **Favorite**.
+- **Change now** (Ctrl+R) picks a new photo from the sources; offline it uses your library.
+- Library: favorites, downloads, history, and your own photos (the **+** button or Ctrl+O; the
+  originals are not touched).
+- Set as wallpaper for the desktop and the lock screen (one picture on all monitors).
+- A banner when another enabled extension also changes the wallpaper.
+- Preferences: automatic change time, photo sources, minimum resolution, position, lock screen,
+  and the style: dark (default), light or follow the system. Polish and English.
 - No background process. The app exports its actions over D-Bus and is started on demand.
+
+The daily automatic change itself (a systemd user timer) arrives in 0.0.5; the setting is already there.
 
 ## Install
 
@@ -66,6 +74,9 @@ python3 tools/make_icons.py              # regenerate the icons
 
 ## Version history
 
+- **0.0.3** – new window after the approved design (Discover, Daily, Favorites, Downloads, History,
+  source pages, status bar), Wikimedia Commons and NASA as photo sources with search and filters,
+  downloads with author and license, preferences, dark style by default.
 - **0.0.2** – first app: library of your own photos, preview with author and license, favorites,
   history, set as wallpaper (desktop and lock screen), previous / next / change now, D-Bus actions
   for the future panel extension and timer, conflict warning, Aurora theme, Polish and English.

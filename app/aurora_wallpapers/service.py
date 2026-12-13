@@ -64,7 +64,8 @@ class Service:
             choice = self.rng.choice(pool[:keep])
         return self._apply(choice, set_by, record=True)
 
-    def scheduled_check(self):
+    def scheduled_begin(self):
+        """First half of scheduled-check: decide; when due, record the attempt and return "due"."""
         state = self.store.load()
         now = self.clock()
         failures = int(self.lib.meta("scheduled_failures", "0") or 0)
@@ -74,18 +75,31 @@ class Service:
             change_time=self.settings.get_string("change-time"),
             satisfies_manual=self.settings.get_boolean("manual-change-satisfies-schedule"),
             current=state["current"],
-            last_scheduled_success=timeutil.parse(state["last_scheduled_success"]),
-            last_scheduled_attempt=timeutil.parse(state["last_scheduled_attempt"]),
+            last_scheduled_success=timeutil.parse(self.lib.meta("last_scheduled_success")),
+            last_scheduled_attempt=timeutil.parse(self.lib.meta("last_scheduled_attempt")),
             failures=failures)
-        if not change:
-            return reason
-        self.lib.set_meta("last_scheduled_attempt", timeutil.iso(now))
-        ok = self.change_now(set_by="scheduled")
+        if change:
+            self.lib.set_meta("last_scheduled_attempt", timeutil.iso(now))
+        return reason
+
+    def scheduled_end(self, ok):
+        """Second half: record the result of the change made for a "due" check."""
+        failures = int(self.lib.meta("scheduled_failures", "0") or 0)
         self.lib.set_meta("scheduled_failures", 0 if ok else failures + 1)
         if ok:
             self.lib.set_meta("last_scheduled_success", timeutil.iso(self.clock()))
         self._publish(keep_error=not ok)
         return "changed" if ok else "failed"
+
+    def scheduled_check(self):
+        """Blocking variant that uses the local library only (tests, and the offline fallback)."""
+        reason = self.scheduled_begin()
+        if reason != "due":
+            return reason
+        return self.scheduled_end(self.change_now(set_by="scheduled"))
+
+    def fail(self, code, message):
+        return self._fail(code, message)
 
     def remove(self, wid):
         if wid == self.current_id():

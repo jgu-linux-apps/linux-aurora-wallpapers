@@ -21,6 +21,14 @@
   <url type="homepage">https://github.com/jgu-linux-apps/linux-aurora-wallpapers</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.0.3" date="2026-12-13">
+      <description>
+        <p>New window: Discover with the picture of the day and featured photos, search and filters,
+          Daily, Favorites, Downloads, History, and source pages for Wikimedia Commons and NASA.
+          Photos are downloaded with their author and license. Preferences, with a dark (default),
+          light or system style. Change now picks a new photo from the sources.</p>
+      </description>
+    </release>
     <release version="0.0.2" date="2026-12-13">
       <description>
         <p>First app: library of your own photos, preview, favorites, history, setting the

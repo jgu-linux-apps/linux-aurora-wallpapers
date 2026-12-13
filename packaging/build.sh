@@ -47,7 +47,7 @@ Architecture: all
 Installed-Size: $SIZE
 Maintainer: JGu <jaroslawguza83@gmail.com>
 Homepage: https://github.com/jgu-linux-apps/$PKG
-Depends: python3 (>= 3.12), python3-gi, gir1.2-glib-2.0, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.6), gir1.2-gdkpixbuf-2.0, libglib2.0-bin
+Depends: python3 (>= 3.12), python3-gi, gir1.2-glib-2.0, gir1.2-gtk-4.0, gir1.2-adw-1 (>= 1.7), gir1.2-gdkpixbuf-2.0, gir1.2-soup-3.0, libglib2.0-bin
 Recommends: gnome-shell (>= 50)
 Description: Aurora Wallpapers – photos as your GNOME wallpaper
  Keeps a library of high-resolution photos and sets them as the GNOME desktop

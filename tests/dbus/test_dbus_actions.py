@@ -1,5 +1,6 @@
 """D-Bus contract test (shared/protocol.md, section 1). Run it with tests/run-dbus-tests.sh, which gives
-it a private session bus, an in-memory GSettings backend and temporary XDG folders, inside a
+it a private session bus, a temporary keyfile GSettings backend (photo sources off, so change-now
+uses the local library and no network) and temporary XDG folders, inside a
 memory-limited scope. It never touches the real desktop, wallpaper or settings.
 
 The same sequence of actions is sent twice, to two fresh libraries: once the way the extension

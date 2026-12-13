@@ -49,6 +49,18 @@ SYMBOLIC = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" view
             'stroke-width="30" stroke-linecap="round"/></svg>\n')
 
 
+HEART = "M8 14.6 6.8 13.5C2.9 10 .4 7.7.4 4.9.4 2.6 2.2.8 4.5.8c1.3 0 2.6.6 3.5 1.6C8.9 1.4 10.2.8 11.5.8c2.3 0 4.1 1.8 4.1 4.1 0 2.8-2.5 5.1-6.4 8.6z"
+HEART_IN = "M8 12.6 7.8 12.4C4.2 9.2 2 7.2 2 4.9 2 3.5 3.1 2.4 4.5 2.4c1.1 0 2.1.7 2.5 1.6h2C9.4 3.1 10.4 2.4 11.5 2.4 12.9 2.4 14 3.5 14 4.9c0 2.3-2.2 4.3-5.8 7.5z"
+RING = "M8 .8a7.2 7.2 0 1 1 0 14.4A7.2 7.2 0 0 1 8 .8zm0 1.6a5.6 5.6 0 1 0 0 11.2A5.6 5.6 0 0 0 8 2.4z"
+# only fills: GTK's symbolic renderer recolours fills, strokes do not come out as outlines
+ACTIONS = {
+    "aw-compass-symbolic": f'<path d="{RING}" fill="#2e3436" fill-rule="evenodd"/>'
+                           '<path d="M11.2 4.8 9.3 9.3 4.8 11.2 6.7 6.7z" fill="#2e3436"/>',
+    "aw-heart-symbolic": f'<path d="{HEART} {HEART_IN}" fill="#2e3436" fill-rule="evenodd"/>',
+    "aw-heart-filled-symbolic": f'<path d="{HEART}" fill="#2e3436"/>',
+}
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -64,6 +76,9 @@ def main():
     for size in (16, 32):
         write(f"{size}x{size}/apps/{APP_ID}.svg", icon(False, True))
     write(f"symbolic/apps/{APP_ID}-symbolic.svg", SYMBOLIC)
+    for name, body in ACTIONS.items():
+        write(f"../../../aurora_wallpapers/icons/{name}.svg",
+              f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">{body}</svg>\n')
 
 
 if __name__ == "__main__":

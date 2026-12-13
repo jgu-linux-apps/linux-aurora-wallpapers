@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs tests/dbus in isolation: private session bus (dbus-run-session), in-memory GSettings
-# (the real wallpaper and settings are never written), temporary XDG folders, and a
+# Runs tests/dbus in isolation: private session bus (dbus-run-session), GSettings in a temporary
+# keyfile (the real wallpaper and settings are never written; photo sources are off, so no network), temporary XDG folders, and a
 # memory-capped systemd scope (2 GB, no swap), started only with >= 4 GB available.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,6 +22,8 @@ EOF
 
 export XDG_DATA_DIRS="$TMP/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_DATA_HOME="$TMP/data" XDG_CACHE_HOME="$TMP/cache" XDG_CONFIG_HOME="$TMP/config"
-export GSETTINGS_BACKEND=memory
+mkdir -p "$TMP/config/glib-2.0/settings"
+printf '[com/jgu/LinuxAuroraWallpapers]\nproviders=@as []\n' > "$TMP/config/glib-2.0/settings/keyfile"
+export GSETTINGS_BACKEND=keyfile
 systemd-run --user --scope --quiet -p MemoryMax=2G -p MemorySwapMax=0 \
     dbus-run-session -- python3 "$ROOT/tests/dbus/test_dbus_actions.py" "$@"

@@ -108,6 +108,22 @@ class Library:
         sql = "SELECT * FROM wallpapers" + (" WHERE favorite = 1" if favorites_only else "")
         return [self._row(r) for r in self.db.execute(sql + " ORDER BY added_at DESC, id")]
 
+    def find(self, provider, ref):
+        row = self.db.execute("SELECT * FROM wallpapers WHERE provider = ? AND provider_ref = ? AND provider_ref != ''",
+                              (provider, ref)).fetchone()
+        return self._row(row)
+
+    def known_keys(self):
+        """{"provider:ref"} of photos from sources that are already in the library."""
+        return {f"{p}:{r}" for p, r in self.db.execute(
+            "SELECT provider, provider_ref FROM wallpapers WHERE provider_ref != ''")}
+
+    def import_candidate(self, c, staged):
+        """Record a downloaded source photo (staged by stage()) with its author and license."""
+        return self.import_file(staged[1], provider=c.provider, title=c.title, author=c.author, license=c.license,
+                                license_url=c.license_url, source_url=c.source_url, provider_ref=c.ref,
+                                staged=staged)
+
     def count(self):
         return self.db.execute("SELECT COUNT(*) FROM wallpapers").fetchone()[0]
 

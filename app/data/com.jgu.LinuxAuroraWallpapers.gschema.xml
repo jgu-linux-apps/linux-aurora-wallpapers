@@ -48,6 +48,15 @@
       <summary>Also set the lock screen picture</summary>
     </key>
     <!-- app only -->
+    <key name="color-scheme" type="s">
+      <choices>
+        <choice value="dark"/>
+        <choice value="light"/>
+        <choice value="system"/>
+      </choices>
+      <default>'dark'</default>
+      <summary>App style: dark (default), light or follow the system</summary>
+    </key>
     <key name="window-width" type="i">
       <default>1120</default>
       <summary>Window width</summary>

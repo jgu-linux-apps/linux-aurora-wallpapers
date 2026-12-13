@@ -1,4 +1,4 @@
-"""The Aurora look of the JGu series: light and dark, following the system, with a themed title bar.
+"""The Aurora look of the JGu series: dark by default, light as a full alternative, themed title bar.
 
 The palette is the one of the other JGu apps (violet → cyan). Photos stay the main content, so
 the colour is kept to the window background glow, the accent and the "Set as wallpaper" button.
@@ -35,6 +35,31 @@ COMMON = """
 .aw-now-sub { font-size: 12px; opacity: 0.65; }
 .aw-set { padding: 10px 28px; font-weight: 700; border-radius: 99px; }
 .aw-warn { color: #d97706; }
+.aw-page-title { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+.aw-side-heading { font-size: 11px; font-weight: 800; letter-spacing: 1px; opacity: 0.55;
+                   margin: 10px 18px 2px 18px; }
+.aw-dot { min-width: 10px; min-height: 10px; border-radius: 99px; margin: 0 3px; }
+.aw-dot.wikimedia { background: #22b8e6; }
+.aw-dot.nasa { background: #ec4899; }
+.aw-card { padding: 6px; border-radius: 18px; }
+.aw-card-title { font-weight: 650; font-size: 14px; margin-top: 8px; }
+.aw-card-sub { font-size: 12px; opacity: 0.65; }
+.aw-fav { margin: 10px; color: #f472b6; -gtk-icon-shadow: 0 1px 3px alpha(black, 0.6); }
+.aw-hero, .aw-hero-box { border-radius: 22px; }
+.aw-scrim { border-radius: 0 0 22px 22px;
+            background-image: linear-gradient(to bottom, transparent, alpha(black, 0.72)); }
+.aw-hero-title { color: white; font-size: 24px; font-weight: 800; text-shadow: 0 1px 4px alpha(black, 0.5); }
+.aw-hero-sub { color: alpha(white, 0.85); font-size: 13px; }
+.aw-chip { color: white; font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 99px;
+           background: alpha(white, 0.18); }
+.aw-statusbar { padding: 6px 12px; }
+.aw-status-text { font-size: 13px; font-weight: 500; }
+.aw-pill { border-radius: 99px; padding: 4px 14px 4px 6px; font-weight: 600; font-size: 13px;
+           background: alpha(#22c55e, 0.16); color: #22c55e; }
+.aw-pill:hover { background: alpha(#22c55e, 0.26); }
+.aw-mini { border-radius: 99px; }
+.aw-topic:checked { background-image: linear-gradient(90deg, #7c5cff, #22b8e6); color: white; }
+.aw-link { font-weight: 600; }
 """
 
 
@@ -50,7 +75,10 @@ def _css(dark):
 window.background {{ background-image: {c['win']}; }}
 headerbar {{ background: {c['head']}; box-shadow: inset 0 -1px alpha({c['fg']}, 0.08); }}
 button.suggested-action {{ background-image: {c['grad']}; color: white; }}
-.aw-tile:hover {{ background: alpha({c['acc']}, 0.10); }}
+.aw-tile:hover, .aw-card:hover {{ background: alpha({c['acc']}, 0.10); }}
+.aw-statusbar {{ border-top: 1px solid alpha({c['fg']}, 0.08); background: {c['head']}; }}
+.aw-link {{ color: {c['acc']}; }}
+.aw-hero-box {{ background: alpha({c['fg']}, 0.06); }}
 """
 
 

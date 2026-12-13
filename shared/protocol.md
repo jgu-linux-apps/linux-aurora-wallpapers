@@ -60,7 +60,7 @@ caller sends it.
 |---|---|---|---|
 | `next` | none | extension, app | Next entry in the history. At the end of the history it works like `change-now`. |
 | `previous` | none | extension, app | Previous entry in the history. Never uses the network. |
-| `change-now` | none | extension, app | A new photo: from the photo sources, then from the local library if they fail. |
+| `change-now` | none | extension, app | A new photo: from the photo sources, then from the local library if they fail. It can take a few seconds (download): `busy` is `true` until it ends, and the app stays running until then. |
 | `set` | `s` – wallpaper id from the library | app (the extension may send ids it read from `state.json`) | Set this wallpaper. |
 | `scheduled-check` | none | timer only | Run the schedule check (section 4). Not shown in the extension. |
 
