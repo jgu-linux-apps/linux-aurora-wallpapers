@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""Launcher. Installed: /usr/bin/linux-aurora-wallpapers. From the source tree it also compiles the
+GSettings schema into build/schemas so the app runs without being installed."""
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+REPO_APP = os.path.abspath(os.path.join(HERE, ".."))
+INSTALLED_APP = "/usr/share/linux-aurora-wallpapers/app"
+
+if os.path.isdir(os.path.join(REPO_APP, "aurora_wallpapers")) and os.path.isdir(os.path.join(REPO_APP, "data")):
+    sys.path.insert(0, REPO_APP)
+    schemas = os.path.join(REPO_APP, "..", "build", "schemas")
+    src = os.path.join(REPO_APP, "data", "com.jgu.LinuxAuroraWallpapers.gschema.xml")
+    compiled = os.path.join(schemas, "gschemas.compiled")
+    if not os.path.exists(compiled) or os.path.getmtime(compiled) < os.path.getmtime(src):
+        os.makedirs(schemas, exist_ok=True)
+        subprocess.run(["cp", src, schemas], check=True)
+        subprocess.run(["glib-compile-schemas", schemas], check=True)
+    os.environ["GSETTINGS_SCHEMA_DIR"] = os.path.abspath(schemas)
+else:
+    sys.path.insert(0, INSTALLED_APP)
+
+from aurora_wallpapers.application import main  # noqa: E402
+
+sys.exit(main(sys.argv))

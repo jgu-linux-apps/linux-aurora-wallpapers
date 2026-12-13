@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.jgu.LinuxAuroraWallpapers</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>Aurora Wallpapers</name>
+  <summary>Beautiful photos as your desktop wallpaper</summary>
+  <summary xml:lang="pl">Piękne zdjęcia jako tapeta pulpitu</summary>
+  <description>
+    <p>Aurora Wallpapers keeps a library of high-resolution photos and sets them as your GNOME
+      desktop and lock screen wallpaper, by hand or once a day. Every photo keeps its author,
+      license and source.</p>
+    <p xml:lang="pl">Aurora Wallpapers przechowuje bibliotekę zdjęć w wysokiej rozdzielczości i
+      ustawia je jako tapetę pulpitu i ekranu blokady GNOME, ręcznie lub raz dziennie. Każde
+      zdjęcie zachowuje autora, licencję i źródło.</p>
+  </description>
+  <launchable type="desktop-id">com.jgu.LinuxAuroraWallpapers.desktop</launchable>
+  <developer id="com.jgu">
+    <name>JGu</name>
+  </developer>
+  <url type="homepage">https://github.com/jgu-linux-apps/linux-aurora-wallpapers</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.0.2" date="2026-12-13">
+      <description>
+        <p>First app: library of your own photos, preview, favorites, history, setting the
+          wallpaper, and the D-Bus actions for the future panel extension.</p>
+      </description>
+    </release>
+  </releases>
+</component>

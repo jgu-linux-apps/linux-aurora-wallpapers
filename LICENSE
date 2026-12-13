@@ -1,0 +1,82 @@
+Linux-Aurora-Wallpapers (linux-aurora-wallpapers) - Freeware License (No Modifications), version 1.0
+
+Copyright (c) 2026 JGu ("the Author")
+Created by: JGu. Supported by Claude.
+
+1. Definitions
+
+"Software" means Linux-Aurora-Wallpapers (linux-aurora-wallpapers): its source
+code, documentation, icons, translations, the GNOME Shell extension and the
+packages built from them (for example the .deb file and the extension .zip),
+as published by the Author under this license.
+"You" means any person who uses or redistributes the Software.
+
+2. Permission
+
+The Author grants You a worldwide, non-exclusive, royalty-free license to:
+
+  a) install and use the Software for private or commercial purposes on any
+     number of devices;
+  b) copy and redistribute the Software in its original, unmodified form,
+     provided that You include this license and all copyright notices and do
+     not charge a fee for the Software itself;
+  c) read the source code and study how the Software works.
+
+3. Restrictions
+
+Except where mandatory law gives You the right, You may NOT:
+
+  a) modify, adapt, translate, or create derivative works from the Software or
+     any part of it. This includes changing, adding or removing code, texts,
+     translations, icons or other files in the Software or in its packages;
+  b) sell, rent, lease or sublicense the Software, or include it in a product
+     or package that is sold;
+  c) remove or alter any license text, copyright notice or notice from this
+     license;
+  d) present a modified copy as the Software, or present the Software as Your
+     own work.
+
+Using the settings that the Software itself offers (for example language,
+photo sources, schedule or favorites) is use, not modification.
+
+4. Photographs, third-party components and services
+
+Photographs shown, downloaded or set as wallpaper by the Software are NOT part
+of the Software and are NOT covered by this license. Each photograph stays
+under the license or terms of its author and source (for example Creative
+Commons licenses on Wikimedia Commons and Openverse, NASA media usage
+guidelines, or Microsoft Bing terms, which allow Bing images to be used as a
+personal wallpaper only). The Software shows the author, license and source of
+each photograph where the source provides them; You are responsible for using
+each photograph within its own license. Photographs that You import yourself
+stay Yours.
+
+The Software uses third-party components such as GTK, libadwaita, GLib and
+GNOME Shell. They are NOT covered by this license and stay under their own
+licenses, which give You the rights stated there.
+
+5. No affiliation
+
+The Software is unofficial. It is not affiliated with, endorsed by or
+sponsored by the GNOME Foundation, the Wikimedia Foundation, Openverse, NASA,
+Microsoft or any photographer or photo agency.
+
+6. No warranty, limitation of liability
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR ITS USE.
+
+7. Termination
+
+This license ends automatically if You breach it. You must then stop using and
+distributing the Software and delete Your copies.
+
+8. General
+
+Mandatory law, including consumer protection law, is not affected by this
+license. If a provision of this license is invalid, the rest remains in
+force.

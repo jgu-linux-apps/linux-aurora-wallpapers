@@ -1,0 +1,79 @@
+# Linux Aurora Wallpapers
+
+Photos as your GNOME desktop wallpaper, with the author, license and source of every photo.
+Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
+
+> Status: **0.0.2**, early development. Today the app manages a library of your own photos;
+> photo sources (Wikimedia Commons, NASA, Openverse, optional Bing), the daily automatic change
+> and the GNOME Shell panel extension follow in the next versions.
+
+## Features (0.0.2)
+
+- Library of your own photos: add with the **+** button (or Ctrl+O). Files are copied into the
+  library; the originals are not touched. The same photo is never added twice.
+- Large preview with author, license, source, resolution and date.
+- **Set as wallpaper** for the desktop and the lock screen (one picture on all monitors, GNOME "zoom").
+- Favorites, history, previous / next / change now (Ctrl+R).
+- A warning on photos that would look soft on a 1920×1080 screen after cropping.
+- A banner when another enabled extension also changes the wallpaper
+  (for example Bing Wallpaper or Random Wallpaper): the two would overwrite each other.
+- Aurora theme, light and dark, following the system. Polish and English.
+- No background process. The app exports its actions over D-Bus and is started on demand.
+
+## Install
+
+```bash
+sudo apt install ./linux-aurora-wallpapers_0.0.2_all.deb
+```
+
+Requirements: Ubuntu 24.04 or newer with GNOME (tested on Ubuntu 26.10, GNOME 51), Python 3.12+,
+GTK 4 and libadwaita 1.6+.
+
+## Where the data lives
+
+| What | Where |
+|---|---|
+| Photos and the library database | `~/.local/share/linux-aurora-wallpapers/` |
+| State read by the panel extension | `~/.local/share/linux-aurora-wallpapers/state.json` |
+| Thumbnails | `~/.cache/linux-aurora-wallpapers/` |
+| Settings | GSettings `com.jgu.LinuxAuroraWallpapers` |
+
+## Architecture
+
+Three parts, each with one job: the app (Python, GTK4/libadwaita) does all the work; the GNOME
+Shell extension (from 0.0.6) only sends commands and shows the state; a `systemd --user` timer
+(from 0.0.5) wakes the app once an hour. The contract between them is in
+[shared/protocol.md](shared/protocol.md).
+
+```
+app/        the application (aurora_wallpapers package, launcher, data files, icons)
+extension/  the GNOME Shell extension (from 0.0.6)
+shared/     the communication contract and the state.json schema
+tests/      unit tests (tests/app) and the isolated D-Bus contract test (tests/dbus)
+packaging/  build script for the .deb
+tools/      icon generator
+```
+
+## Development
+
+```bash
+app/bin/linux-aurora-wallpapers          # run from the source tree (compiles the schema into build/)
+(cd tests/app && python3 -m unittest discover -s . -t .)
+tests/run-dbus-tests.sh                  # private bus, in-memory settings, memory-limited scope
+packaging/build.sh                       # tests + checks + dist/linux-aurora-wallpapers_<version>_all.deb
+python3 tools/make_icons.py              # regenerate the icons
+```
+
+## Version history
+
+- **0.0.2** – first app: library of your own photos, preview with author and license, favorites,
+  history, set as wallpaper (desktop and lock screen), previous / next / change now, D-Bus actions
+  for the future panel extension and timer, conflict warning, Aurora theme, Polish and English.
+- **0.0.1** – technical audit and architecture (no code).
+
+## License
+
+Freeware License (No Modifications) – see [LICENSE](LICENSE). Photos are not part of the
+software and keep the license of their authors.
+
+Created by JGu. Supported by Claude.

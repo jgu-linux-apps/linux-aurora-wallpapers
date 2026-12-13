@@ -1,0 +1,184 @@
+"""What the actions do: set, next, previous, change-now, scheduled-check. No GTK here.
+
+The history is an append-only list; a cursor (kept in the library's meta table) marks the entry that
+is on the desktop. previous/next move the cursor without adding entries; any other change appends a
+new entry and moves the cursor to it. The result of every action is written to state.json.
+"""
+import os
+import random
+
+from . import schedule, timeutil
+from .state import StateStore
+
+RECENT_AVOID = 5     # change-now avoids the last few wallpapers when the library is big enough
+
+
+class Service:
+    def __init__(self, library, store: StateStore, background, settings, clock=timeutil.now, rng=None):
+        self.lib = library
+        self.store = store
+        self.bg = background
+        self.settings = settings
+        self.clock = clock
+        self.rng = rng or random.Random()
+        self.listeners = []
+
+    # ---- public actions ---------------------------------------------------------------------
+    def set(self, wid, set_by="manual"):
+        wp = self.lib.get(wid)
+        if wp is None:
+            return self._fail("unknown-id", f"No wallpaper with id {wid!r} in the library")
+        return self._apply(wp, set_by, record=True)
+
+    def next(self):
+        hist = self.lib.history()
+        pos = self._cursor_index(hist)
+        if pos is not None and pos + 1 < len(hist):
+            seq, wid, *_ = hist[pos + 1]
+            return self._apply_from_history(seq, wid, "next")
+        return self.change_now(set_by="next")
+
+    def previous(self):
+        hist = self.lib.history()
+        pos = self._cursor_index(hist)
+        if pos is None or pos == 0:
+            self._publish()
+            return False
+        seq, wid, *_ = hist[pos - 1]
+        return self._apply_from_history(seq, wid, "previous")
+
+    def change_now(self, set_by="change-now"):
+        # 0.0.2: no photo sources yet, so a new photo comes from the local library (the same fallback
+        # the protocol prescribes when the sources fail).
+        current = self.current_id()
+        pool = [w for w in self.lib.all() if w.id != current and os.path.exists(w.file)]
+        if not pool:
+            return self._fail("library-empty", "There is no other photo in the library")
+        last_used = self.lib.last_used()
+        never = [w for w in pool if w.id not in last_used]
+        if never:
+            choice = self.rng.choice(never)
+        else:
+            pool.sort(key=lambda w: last_used[w.id])          # least recently used first
+            keep = max(1, len(pool) - RECENT_AVOID) if len(pool) > RECENT_AVOID else max(1, len(pool) // 2)
+            choice = self.rng.choice(pool[:keep])
+        return self._apply(choice, set_by, record=True)
+
+    def scheduled_check(self):
+        state = self.store.load()
+        now = self.clock()
+        failures = int(self.lib.meta("scheduled_failures", "0") or 0)
+        change, reason = schedule.decide(
+            now,
+            enabled=self.settings.get_boolean("auto-change-enabled"),
+            change_time=self.settings.get_string("change-time"),
+            satisfies_manual=self.settings.get_boolean("manual-change-satisfies-schedule"),
+            current=state["current"],
+            last_scheduled_success=timeutil.parse(state["last_scheduled_success"]),
+            last_scheduled_attempt=timeutil.parse(state["last_scheduled_attempt"]),
+            failures=failures)
+        if not change:
+            return reason
+        self.lib.set_meta("last_scheduled_attempt", timeutil.iso(now))
+        ok = self.change_now(set_by="scheduled")
+        self.lib.set_meta("scheduled_failures", 0 if ok else failures + 1)
+        if ok:
+            self.lib.set_meta("last_scheduled_success", timeutil.iso(self.clock()))
+        self._publish(keep_error=not ok)
+        return "changed" if ok else "failed"
+
+    def remove(self, wid):
+        if wid == self.current_id():
+            return False
+        ok = self.lib.remove(wid)
+        self._publish()
+        return ok
+
+    def set_favorite(self, wid, value):
+        self.lib.set_favorite(wid, value)
+        self._publish()
+
+    # ---- state ------------------------------------------------------------------------------
+    def current_id(self):
+        hist = self.lib.history()
+        pos = self._cursor_index(hist)
+        return None if pos is None else hist[pos][1]
+
+    def build_state(self):
+        data = self.store.load()
+        hist = self.lib.history()
+        pos = self._cursor_index(hist)
+        current = None
+        if pos is not None:
+            seq, wid, set_by, set_at = hist[pos]
+            wp = self.lib.get(wid)
+            if wp is not None:
+                current = dict(wp.to_state(), set_at=self.lib.meta("cursor_set_at", set_at),
+                               set_by=self.lib.meta("cursor_set_by", set_by))
+        data.update(current=current, busy=False,
+                    can_previous=pos is not None and pos > 0,
+                    can_next=pos is not None and pos + 1 < len(hist),
+                    last_success=self.lib.meta("last_success"),
+                    last_scheduled_success=self.lib.meta("last_scheduled_success"),
+                    last_scheduled_attempt=self.lib.meta("last_scheduled_attempt"))
+        return data
+
+    def set_busy(self, busy):
+        data = self.store.load()
+        data["busy"] = bool(busy)
+        self.store.save(data)
+
+    # ---- internals --------------------------------------------------------------------------
+    def _cursor_index(self, hist):
+        if not hist:
+            return None
+        try:
+            cursor = int(self.lib.meta("cursor", "0"))
+        except ValueError:
+            cursor = 0
+        for i, row in enumerate(hist):
+            if row[0] == cursor:
+                return i
+        return len(hist) - 1        # cursor entry was removed: fall back to the newest
+
+    def _apply_from_history(self, seq, wid, set_by):
+        wp = self.lib.get(wid)
+        if wp is None:
+            return self._fail("unknown-id", f"No wallpaper with id {wid!r} in the library")
+        return self._apply(wp, set_by, record=False, seq=seq)
+
+    def _apply(self, wp, set_by, record, seq=None):
+        if not os.path.exists(wp.file):
+            return self._fail("file-missing", f"The photo file is missing: {wp.file}")
+        try:
+            self.bg.apply(wp.file, self.settings.get_string("picture-options"),
+                          self.settings.get_boolean("apply-to-lockscreen"))
+        except Exception as e:      # GSettings errors are rare but must not crash the service
+            return self._fail("apply-failed", str(e))
+        at = timeutil.iso(self.clock())
+        if record:
+            seq = self.lib.add_history(wp.id, set_by, at)
+        self.lib.set_meta("cursor", seq)
+        self.lib.set_meta("cursor_set_at", at)
+        self.lib.set_meta("cursor_set_by", set_by)
+        self.lib.set_meta("last_success", at)
+        self._publish()
+        return True
+
+    def _fail(self, code, message):
+        data = self.build_state()
+        data["last_error"] = {"code": code, "message": message, "at": timeutil.iso(self.clock())}
+        self.store.save(data)
+        self._notify()
+        return False
+
+    def _publish(self, keep_error=False):
+        data = self.build_state()
+        if not keep_error:
+            data["last_error"] = None
+        self.store.save(data)
+        self._notify()
+
+    def _notify(self):
+        for cb in list(self.listeners):
+            cb()

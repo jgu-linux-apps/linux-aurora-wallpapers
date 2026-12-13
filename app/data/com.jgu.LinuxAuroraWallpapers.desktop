@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Aurora Wallpapers
+Name[pl]=Aurora Wallpapers
+GenericName=Wallpapers
+GenericName[pl]=Tapety
+Comment=Beautiful photos as your desktop wallpaper, with author and license
+Comment[pl]=Piękne zdjęcia jako tapeta pulpitu, z autorem i licencją
+Exec=linux-aurora-wallpapers
+Icon=com.jgu.LinuxAuroraWallpapers
+Terminal=false
+Categories=GNOME;GTK;Graphics;Viewer;
+Keywords=wallpaper;background;desktop;photo;aurora;tapeta;tło;pulpit;zdjęcie;
+StartupNotify=true
+DBusActivatable=true

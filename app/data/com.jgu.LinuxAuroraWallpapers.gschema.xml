@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Keys marked "contract" are described in shared/protocol.md and read by the GNOME Shell extension. -->
+<schemalist>
+  <schema id="com.jgu.LinuxAuroraWallpapers" path="/com/jgu/LinuxAuroraWallpapers/">
+    <!-- contract -->
+    <key name="auto-change-enabled" type="b">
+      <default>false</default>
+      <summary>Change the wallpaper automatically every day</summary>
+    </key>
+    <key name="change-time" type="s">
+      <default>'08:00'</default>
+      <summary>Local time (HH:MM) of the daily change</summary>
+    </key>
+    <key name="manual-change-satisfies-schedule" type="b">
+      <default>true</default>
+      <summary>A manual change after today's scheduled time counts as today's change</summary>
+    </key>
+    <key name="providers" type="as">
+      <default>['wikimedia', 'nasa', 'openverse']</default>
+      <summary>Photo sources in priority order</summary>
+    </key>
+    <key name="provider-bing-enabled" type="b">
+      <default>false</default>
+      <summary>Use Bing photos (personal wallpaper use only)</summary>
+    </key>
+    <key name="min-width" type="u">
+      <default>1920</default>
+      <summary>Smallest accepted width after cropping to the screen shape</summary>
+    </key>
+    <key name="min-height" type="u">
+      <default>1080</default>
+      <summary>Smallest accepted height after cropping to the screen shape</summary>
+    </key>
+    <key name="picture-options" type="s">
+      <choices>
+        <choice value="zoom"/>
+        <choice value="scaled"/>
+        <choice value="spanned"/>
+        <choice value="centered"/>
+        <choice value="stretched"/>
+        <choice value="wallpaper"/>
+      </choices>
+      <default>'zoom'</default>
+      <summary>How the picture is fitted to the screen</summary>
+    </key>
+    <key name="apply-to-lockscreen" type="b">
+      <default>true</default>
+      <summary>Also set the lock screen picture</summary>
+    </key>
+    <!-- app only -->
+    <key name="window-width" type="i">
+      <default>1120</default>
+      <summary>Window width</summary>
+    </key>
+    <key name="window-height" type="i">
+      <default>760</default>
+      <summary>Window height</summary>
+    </key>
+    <key name="window-maximized" type="b">
+      <default>false</default>
+      <summary>Window maximized</summary>
+    </key>
+  </schema>
+</schemalist>

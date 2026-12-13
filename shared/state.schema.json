@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jgu-linux-apps/linux-aurora-wallpapers/shared/state.schema.json",
+  "title": "Aurora Wallpapers state.json",
+  "type": "object",
+  "required": ["version", "busy", "current", "can_previous", "can_next", "last_success",
+               "last_scheduled_success", "last_scheduled_attempt", "last_error"],
+  "properties": {
+    "version": {"const": 1},
+    "busy": {"type": "boolean"},
+    "current": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["id", "provider", "title", "author", "license", "license_url", "source_url",
+                       "file", "width", "height", "set_at", "set_by"],
+          "properties": {
+            "id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+            "provider": {"type": "string"},
+            "title": {"type": "string"},
+            "author": {"type": "string"},
+            "license": {"type": "string"},
+            "license_url": {"type": "string"},
+            "source_url": {"type": "string"},
+            "file": {"type": "string"},
+            "width": {"type": "integer", "minimum": 0},
+            "height": {"type": "integer", "minimum": 0},
+            "set_at": {"type": "string", "format": "date-time"},
+            "set_by": {"enum": ["manual", "next", "previous", "change-now", "scheduled"]}
+          }
+        }
+      ]
+    },
+    "can_previous": {"type": "boolean"},
+    "can_next": {"type": "boolean"},
+    "last_success": {"type": ["string", "null"], "format": "date-time"},
+    "last_scheduled_success": {"type": ["string", "null"], "format": "date-time"},
+    "last_scheduled_attempt": {"type": ["string", "null"], "format": "date-time"},
+    "last_error": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "required": ["code", "message", "at"],
+          "properties": {
+            "code": {"enum": ["unknown-id", "file-missing", "library-empty", "offline",
+                              "providers-failed", "apply-failed"]},
+            "message": {"type": "string"},
+            "at": {"type": "string", "format": "date-time"}
+          }
+        }
+      ]
+    }
+  }
+}

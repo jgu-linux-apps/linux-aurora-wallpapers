@@ -1,0 +1,66 @@
+"""Thumbnails for the grid: decoded once in a worker thread, kept as JPEG files in the cache.
+
+Large photos (4K and more) are never loaded whole into the grid; the grid only shows these small
+files. EXIF orientation is applied, so phone photos are not shown sideways.
+"""
+import os
+from concurrent.futures import ThreadPoolExecutor
+
+import gi
+
+gi.require_version("Gdk", "4.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gdk, GdkPixbuf, GLib  # noqa: E402
+
+WIDTH = 560
+_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="thumbs")
+_textures = {}
+
+
+def path_for(cache_dir, wid):
+    return os.path.join(cache_dir, "thumbnails", f"{wid}-{WIDTH}.jpg")
+
+
+def _make(src, dest):
+    if not os.path.exists(dest):
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(src, WIDTH, WIDTH, True)
+        pb = pb.apply_embedded_orientation() or pb
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        pb.savev(dest + ".tmp", "jpeg", ["quality"], ["88"])
+        os.replace(dest + ".tmp", dest)
+    return dest
+
+
+def request(cache_dir, wp, callback):
+    """Call callback(texture) on the main loop when the thumbnail of wp is ready."""
+    if wp.id in _textures:
+        callback(_textures[wp.id])
+        return
+    dest = path_for(cache_dir, wp.id)
+
+    def done(fut):
+        try:
+            path = fut.result()
+        except Exception:
+            return
+        GLib.idle_add(_deliver, wp.id, path, callback)
+
+    _pool.submit(_make, wp.file, dest).add_done_callback(done)
+
+
+def _deliver(wid, path, callback):
+    try:
+        tex = _textures.get(wid) or Gdk.Texture.new_from_filename(path)
+    except GLib.Error:
+        return False
+    _textures[wid] = tex
+    callback(tex)
+    return False
+
+
+def forget(cache_dir, wid):
+    _textures.pop(wid, None)
+    try:
+        os.remove(path_for(cache_dir, wid))
+    except FileNotFoundError:
+        pass
