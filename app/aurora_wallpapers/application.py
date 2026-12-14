@@ -17,7 +17,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from . import APP_ID, VERSION, cache, fetcher, iconsync, imageinfo, net, paths, thumbs, timer  # noqa: E402
 from .background import GnomeBackground  # noqa: E402
 from .library import Library  # noqa: E402
-from .providers import PROVIDERS  # noqa: E402
+from .providers import active_order  # noqa: E402
 from .service import Service  # noqa: E402
 from .state import StateStore  # noqa: E402
 
@@ -43,6 +43,8 @@ class App(Adw.Application):
         data = paths.data_dir()
         self.library = Library(data)
         self.service = Service(self.library, StateStore(paths.state_file(data)), GnomeBackground(), self.settings)
+        from . import thumbs
+        self.service.thumbnailer = lambda cur: thumbs.for_state(paths.cache_dir(), cur)
         self._add_actions()
         self._apply_scheme()
         self.settings.connect("changed::style", lambda *_: self._apply_scheme())
@@ -67,6 +69,9 @@ class App(Adw.Application):
         self.window.present()
 
     def do_shutdown(self):
+        # quit in the middle of a download: the menu in the panel must not keep showing "changing…"
+        if self.service is not None and self.service.store.load().get("busy"):
+            self.service.set_busy(False)
         if self.library is not None:
             self.library.close()
         Adw.Application.do_shutdown(self)
@@ -87,11 +92,14 @@ class App(Adw.Application):
         add("next", lambda _p: self._next())
         add("change-now", lambda _p: self.change_now_async("change-now"))
         add("scheduled-check", lambda _p: self._scheduled_check())
+        add("auto-change", lambda p: self._set_auto_change(p.get_boolean()), "b")
+        add("quit", lambda _p: self.quit())
         add("about", lambda _p: self.window and self.window.show_about())
         add("preferences", lambda _p: self.window and self.window.show_preferences())
         self.set_accels_for_action("win.import", ["<Control>o"])
         self.set_accels_for_action("app.change-now", ["<Control>r"])
         self.set_accels_for_action("app.preferences", ["<Control>comma"])
+        self.set_accels_for_action("app.quit", ["<Control>q"])
 
     def _run(self, func, *args):
         self.hold()
@@ -117,6 +125,13 @@ class App(Adw.Application):
             self.change_now_async("scheduled", on_finish=self.service.scheduled_end)
         elif reason == "disabled":
             self.sync_timer()           # turned off while the app was not running: stop waking up
+
+    def _set_auto_change(self, enabled):
+        # the extension's switch: one call sets the key *and* the timer, even if the app was not running
+        if self.settings.get_boolean("auto-change-enabled") == enabled:
+            self.sync_timer()           # unchanged: still make sure the timer matches
+        else:
+            self.settings.set_boolean("auto-change-enabled", enabled)   # changed:: → sync_timer()
 
     def sync_timer(self, callback=None):
         """Timer on exactly when automatic change is on; the app stays alive until systemctl answers."""
@@ -146,7 +161,7 @@ class App(Adw.Application):
         self._changing = True
         self.hold()
         self.service.set_busy(True)
-        order = [p for p in self.settings.get_strv("providers") if p in PROVIDERS]
+        order = active_order(self.settings)
         min_w, min_h = self.settings.get_uint("min-width"), self.settings.get_uint("min-height")
 
         def finish(ok):

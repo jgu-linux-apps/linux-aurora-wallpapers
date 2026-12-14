@@ -8,7 +8,7 @@ from unittest import mock
 import helpers  # noqa: F401  (sets sys.path)
 
 from aurora_wallpapers import fetcher, net
-from aurora_wallpapers.providers import nasa, wikimedia
+from aurora_wallpapers.providers import active_order, bing, nasa, wikimedia
 from aurora_wallpapers.providers.base import Candidate, plain, suitable
 
 FX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
@@ -68,6 +68,48 @@ class NasaTest(unittest.TestCase):
         nasa.apply_metadata(c, {"File:ImageWidth": 9725, "File:ImageHeight": 4862, "XMP:Credit": "NASA/JPL-Caltech"})
         self.assertEqual((c.width, c.height, c.size_exact), (9725, 4862, True))
         self.assertEqual(c.credit, "NASA/JPL-Caltech")
+
+
+class BingTest(unittest.TestCase):
+    def setUp(self):
+        self.items = bing.parse_archive(fixture("bing_archive.json"))
+
+    def test_parse_archive(self):
+        c = self.items[0]
+        self.assertEqual(c.provider, "bing")
+        self.assertEqual(c.ref, "OHR.FourGait_ROW7180202384")
+        self.assertEqual(c.title, "Icelandic horses at sunset")
+        self.assertEqual(c.author, "Jude Limage/Getty Images")
+        self.assertEqual(c.date, "2026-12-13")
+        self.assertTrue(c.full_url.endswith("OHR.FourGait_ROW7180202384_UHD.jpg"))
+        self.assertTrue(suitable(c, 3840, 2160))
+        self.assertEqual(c.license, bing.LICENSE)
+
+    def test_not_a_wallpaper_is_skipped(self):
+        data = {"images": [dict(fixture("bing_archive.json")["images"][0], wp=False)]}
+        self.assertEqual(bing.parse_archive(data), [])
+
+    def test_copyright_without_credit(self):
+        self.assertEqual(bing.split_copyright("Just a title"), ("Just a title", ""))
+
+    def test_two_calls_give_two_weeks_without_repeats(self):
+        page = fixture("bing_archive.json")
+        with mock.patch.object(net, "get_json", return_value=page):
+            items = bing.archive(15)
+        self.assertEqual(len(items), len({c.key for c in items}))
+
+    def test_off_by_default_and_last_in_order(self):
+        class S:
+            def __init__(self, on):
+                self.on = on
+
+            def get_strv(self, key):
+                return ["nasa", "wikimedia", "openverse"]       # an old, removed source is ignored
+
+            def get_boolean(self, key):
+                return self.on
+        self.assertEqual(active_order(S(False)), ["nasa", "wikimedia"])
+        self.assertEqual(active_order(S(True)), ["nasa", "wikimedia", "bing"])
 
 
 class SuitableTest(unittest.TestCase):
@@ -142,6 +184,12 @@ class FetcherTest(unittest.TestCase):
         with mock.patch.object(wikimedia, "potd", side_effect=net.NetError("offline", offline=True)):
             with self.assertRaises(net.NetError):
                 fetcher.pick_new(["wikimedia"], set(), 1920, 1080)
+
+    def test_bing_today_first(self):
+        items = bing.parse_archive(fixture("bing_archive.json"))
+        with mock.patch.object(bing, "archive", return_value=list(items)):
+            c = fetcher.pick_new(["bing"], set(), 1920, 1080, random.Random(5))
+        self.assertEqual(c.key, items[0].key)
 
     def test_nothing_new(self):
         known = {c.key for c in self.wm}

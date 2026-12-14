@@ -1,0 +1,9 @@
+{
+  "uuid": "aurora-wallpapers@jgu",
+  "name": "Aurora Wallpapers",
+  "description": "A menu in the top bar for the Aurora Wallpapers app.\n\n* See the current wallpaper, its author and licence\n* Previous, Change now and Next\n* Turn the daily automatic change on or off\n* The blur of the wallpaper on the lock screen, as chosen in the app (this is why it also runs while the screen is locked; it shows nothing there)\n* Light: no background process, no network; it only reads what the app wrote and sends it commands\n\nRequires the linux-aurora-wallpapers app.",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/jgu-linux-apps/linux-aurora-wallpapers",
+  "version-name": "0.0.6"
+}

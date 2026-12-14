@@ -3,17 +3,17 @@
 Photos as your GNOME desktop wallpaper, with the author, license and source of every photo.
 Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 
-> Status: **0.0.2**, early development. Today the app manages a library of your own photos;
-> photo sources (Wikimedia Commons, NASA, Openverse, optional Bing), the daily automatic change
-> and the GNOME Shell panel extension follow in the next versions.
+> Status: **0.0.7**, early development. Wikimedia Commons, NASA and the optional Bing source,
+> the daily automatic change, the panel menu and the lock screen blur work.
 
-## Features (0.0.5)
+## Features (0.0.7)
 
 - **Discover**: the Wikimedia Commons picture of the day, featured photos from Wikimedia Commons
   and NASA, search, and filters for shape (landscape, panorama), resolution and source.
 - **Daily**: the pictures of the day of the last two weeks.
 - **Sources**: Wikimedia Commons (featured pictures by topic) and the NASA Image and Video Library
-  (Earth, nebulae, galaxies, auroras, Mars, James Webb), each with its own search.
+  (Earth, nebulae, galaxies, auroras, Mars, James Webb), each with its own search; optionally the
+  **Bing** photo of the day in 4K (off by default: Microsoft allows it only as your own wallpaper).
 - Only photos that stay sharp on your screen after cropping are offered (1920×1080 or more by
   default; never scaled up). Every photo keeps its author, license and source link.
 - Preview with **Set as wallpaper**, **Download** and **Favorite**.
@@ -21,7 +21,10 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 - Library: favorites, downloads, history, and your own photos (the **+** button or Ctrl+O; the
   originals are not touched).
 - Set as wallpaper for the desktop and the lock screen (one picture on all monitors).
-- A banner when another enabled extension also changes the wallpaper.
+- A banner when another **active** extension also changes the wallpaper, with a button to turn it
+  off (after you confirm). A wallpaper changed by another program is shown as such.
+- **Lock screen**: GNOME shows your wallpaper there, blurred; choose sharp, slightly blurred,
+  blurred or strongly blurred (GNOME's own). The panel menu extension applies it.
 - Preferences: automatic change time, photo sources, minimum resolution, position, lock screen,
   disk space and the style. Polish and English.
 - Downloads that survive a bad connection: busy sources are retried after the time they ask for,
@@ -37,17 +40,27 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
   or asleep it catches up soon after start. When the sources fail it tries again later (50 min,
   then longer, at most 6 h). A wallpaper you set yourself after the chosen time counts as that
   day's change (can be turned off). With automatic change off, the timer is off too.
+- **Panel menu** (the GNOME Shell extension "Aurora Wallpapers", included in the package): the
+  current wallpaper with its author and licence, **Previous**, **Change now** and **Next**, the
+  daily change switch, and links to the photo page and the app. It runs no process of its own and
+  never goes online: it reads the app's state file and sends the app commands over D-Bus.
 - Three styles: **Black** (default), **Aurora** (the series' colours, light or dark as the system)
   and **System** (plain GNOME look).
 
 ## Install
 
 ```bash
-sudo apt install ./linux-aurora-wallpapers_0.0.5_all.deb
+sudo apt install ./linux-aurora-wallpapers_0.0.7_all.deb
 ```
 
 Requirements: Ubuntu 24.04 or newer with GNOME (tested on Ubuntu 26.10, GNOME 51), Python 3.12+,
 GTK 4, libadwaita 1.7+ and libsoup 3.
+
+Turn the panel menu on once (log out and in after the first install, so GNOME Shell sees it):
+
+```bash
+gnome-extensions enable aurora-wallpapers@jgu
+```
 
 Before removing the package, turn automatic change off (Preferences), so the timer is disabled.
 
@@ -69,9 +82,9 @@ Shell extension (from 0.0.6) only sends commands and shows the state; a `systemd
 
 ```
 app/        the application (aurora_wallpapers package, launcher, data files, icons)
-extension/  the GNOME Shell extension (from 0.0.6)
+extension/  the GNOME Shell extension: the panel menu (from 0.0.6)
 shared/     the communication contract and the state.json schema
-tests/      unit tests (tests/app) and the isolated D-Bus contract test (tests/dbus)
+tests/      unit tests (tests/app, tests/extension) and the isolated D-Bus contract test (tests/dbus)
 packaging/  build script for the .deb
 tools/      icon generator
 ```
@@ -81,6 +94,7 @@ tools/      icon generator
 ```bash
 app/bin/linux-aurora-wallpapers          # run from the source tree (compiles the schema into build/)
 (cd tests/app && python3 -m unittest discover -s . -t .)
+gjs -m tests/extension/test_model.js     # the panel menu logic
 tests/run-dbus-tests.sh                  # private bus, in-memory settings, memory-limited scope
 packaging/build.sh                       # tests + checks + dist/linux-aurora-wallpapers_<version>_all.deb
 python3 tools/make_icons.py              # regenerate the icons
@@ -88,6 +102,11 @@ python3 tools/make_icons.py              # regenerate the icons
 
 ## Version history
 
+- **0.0.7** – optional Bing source, lock screen blur, turning off a conflicting extension, wallpaper
+  changed outside the app detected; conflicts count only extensions GNOME Shell reports active.
+  Openverse was dropped: outside Wikimedia it only offers pictures too small for a wallpaper.
+- **0.0.6** – the panel menu (GNOME Shell extension): current wallpaper, previous / change now /
+  next, daily change switch; the result of the last daily check in Preferences.
 - **0.0.5** – daily automatic change with a systemd user timer (on only while the feature is on),
   styles Black (default), Aurora and System.
 - **0.0.4** – downloads and cache: polite retries (Retry-After), resumed downloads, cached source

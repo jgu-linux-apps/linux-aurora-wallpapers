@@ -107,6 +107,12 @@ class DBusContractTest(unittest.TestCase):
         self.assertEqual(self.run_sequence(via_gapplication), self.expected())
         self.assertTrue(wait_gone())
 
+    def test_quit_closes_the_app_at_once(self):
+        self.assertEqual(via_gdbus("set", self.a).returncode, 0)
+        self.assertTrue(name_has_owner())
+        via_gdbus("quit")                           # the reply may be lost: the app is gone
+        self.assertTrue(wait_gone(timeout=4), "quit must not wait for the idle timeout")
+
     def test_unknown_action_is_rejected(self):
         res = via_gdbus("bogus")
         self.assertNotEqual(res.returncode, 0)
@@ -141,6 +147,28 @@ class DBusContractTest(unittest.TestCase):
         second = self.state()
         self.assertEqual(second["current"], first["current"], "the second check of the day changes nothing")
         self.assertEqual(second["last_scheduled_success"], first["last_scheduled_success"])
+        self.assertTrue(wait_gone())
+
+    def test_auto_change_switch_from_the_extension(self):
+        keyfile = os.path.join(os.environ["XDG_CONFIG_HOME"], "glib-2.0", "settings", "keyfile")
+        with open(keyfile) as f:
+            self.addCleanup(self.write_file, keyfile, f.read())
+        from gi.repository import GLib
+
+        def enabled():
+            kf = GLib.KeyFile()
+            kf.load_from_file(keyfile, GLib.KeyFileFlags.NONE)
+            try:
+                return kf.get_value("com/jgu/LinuxAuroraWallpapers", "auto-change-enabled") == "true"
+            except GLib.Error:
+                return False
+        for value in ("true", "false"):
+            res = subprocess.run(["gdbus", "call", "--session", "--dest", NAME, "--object-path", PATH, "--method",
+                                  "org.freedesktop.Application.ActivateAction", "auto-change", f"[<{value}>]", "{}"],
+                                 capture_output=True, text=True, timeout=30)
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertEqual(enabled(), value == "true")
+        self.assertFalse(os.path.exists(os.path.join(self.data, "state.json")), "the switch does not touch state.json")
         self.assertTrue(wait_gone())
 
     @staticmethod

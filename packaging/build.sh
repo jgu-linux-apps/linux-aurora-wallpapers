@@ -18,6 +18,7 @@ echo "== checks"
 glib-compile-schemas --strict --dry-run app/data
 desktop-file-validate app/data/$APP_ID.desktop
 appstreamcli validate --no-net app/data/$APP_ID.metainfo.xml >/dev/null
+gjs -m tests/extension/test_model.js
 
 ROOT=$(mktemp -d)
 trap 'rm -rf "$ROOT"' EXIT
@@ -36,6 +37,13 @@ install -D -m 644 app/data/systemd/$PKG.timer "$ROOT/usr/lib/systemd/user/$PKG.t
 install -D -m 644 app/data/systemd/$PKG.service "$ROOT/usr/lib/systemd/user/$PKG.service"
 (cd app/data/icons && find hicolor -name '*.svg' | while read -r f; do
     install -D -m 644 "$f" "$SHARE/icons/$f"; done)
+# the panel menu extension (the user turns it on in Extensions; it needs no setup)
+EXT_DIR="$SHARE/gnome-shell/extensions/aurora-wallpapers@jgu"
+install -d "$EXT_DIR/lib" "$EXT_DIR/icons"
+install -m 644 extension/extension.js extension/stylesheet.css "$EXT_DIR/"
+install -m 644 extension/lib/*.js "$EXT_DIR/lib/"
+install -m 644 extension/icons/*.svg "$EXT_DIR/icons/"
+sed "s/\"version-name\": \"[^\"]*\"/\"version-name\": \"$VERSION\"/" extension/metadata.json > "$EXT_DIR/metadata.json"
 install -m 644 README.md "$SHARE/doc/$PKG/"
 install -m 644 LICENSE "$SHARE/doc/$PKG/copyright"
 install -m 644 shared/protocol.md "$SHARE/doc/$PKG/"

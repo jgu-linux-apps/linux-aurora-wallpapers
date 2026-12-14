@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Writes the app icons (variant A, "frame with aurora") into app/data/icons/.
+"""Writes the app icons (variant C, "aurora scene") into app/data/icons/.
 
-Light: gradient tile, white glyph. Dark: navy tile, gradient rim, gradient glyph.
-Small sizes (16, 32 px) use a simpler glyph (no second wave, no star, thicker lines).
+Light: violet night sky. Dark: navy night sky. No frame, no rim.
+Small sizes (16, 32 px) drop the glow and the stars and use a thicker band.
 Symbolic: one colour, recoloured by GNOME Shell for the panel.
 Run again after changing this file: python3 tools/make_icons.py
 """
@@ -10,43 +10,40 @@ import os
 
 APP_ID = "com.jgu.LinuxAuroraWallpapers"
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "data", "icons", "hicolor")
-NAVY = "#151827"
-GRAD = ('<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
-        '<stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#8b5cf6"/>'
-        '<stop offset="1" stop-color="#ec4899"/></linearGradient>')
 
 
 def icon(dark, small):
-    sw = 30 if small else 22
-    ws = 24 if small else 17
-    ink = "url(#g)" if dark else "#fff"
-    wave1 = "#5ee6f5" if dark else "#fff"
-    wave2 = "#a78bfa" if dark else "#fff"
-    star = "#f9a8d4" if dark else "#fff"
-    if dark:
-        tile = (f'<rect x="26" y="26" width="460" height="460" rx="114" fill="{NAVY}" '
-                f'stroke="url(#g)" stroke-width="{26 if small else 20}"/>')
+    """Variant C (chosen 2026-12-13): an aurora scene in a rounded tile, no frame and no rim.
+    Light: violet night sky. Dark: navy night sky. Small sizes: no glow and no stars, thicker band."""
+    sky = ("#141d4d", "#2e1a6b") if dark else ("#3b2a8f", "#7c3aed")
+    band = "M40 250 C140 150 230 300 330 210 S450 140 480 170"
+    defs = (f'<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{sky[0]}"/>'
+            f'<stop offset="1" stop-color="{sky[1]}"/></linearGradient>'
+            '<linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/>'
+            '<stop offset=".5" stop-color="#4ade80"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>'
+            '<clipPath id="tile"><rect x="16" y="16" width="480" height="480" rx="120"/></clipPath>')
+    body = '<rect x="16" y="16" width="480" height="480" rx="120" fill="url(#sky)"/><g clip-path="url(#tile)">'
+    if small:
+        body += f'<path d="{band}" fill="none" stroke="url(#band)" stroke-width="40" stroke-linecap="round"/>'
     else:
-        tile = '<rect x="16" y="16" width="480" height="480" rx="120" fill="url(#g)"/>'
-    inner = (f'<clipPath id="k"><rect x="{128 + sw / 2:g}" y="{148 + sw / 2:g}" width="{256 - sw}" '
-             f'height="{216 - sw}" rx="{36 - sw / 2:g}"/></clipPath>')
-    body = (f'<rect x="128" y="148" width="256" height="216" rx="36" fill="none" stroke="{ink}" stroke-width="{sw}"/>'
-            f'<g clip-path="url(#k)"><path d="M120 370 L208 274 L250 314 L300 248 L392 370 Z" fill="{ink}"/></g>'
-            f'<path d="M164 220 C202 178 236 236 276 200 S334 172 352 190" fill="none" stroke="{wave1}" '
-            f'stroke-width="{ws}" stroke-linecap="round"/>')
-    if not small:
-        body += (f'<path d="M170 252 C206 220 238 262 274 236 S328 218 346 230" fill="none" stroke="{wave2}" '
-                 f'stroke-opacity="{0.85 if dark else 0.6}" stroke-width="9" stroke-linecap="round"/>'
-                 f'<path d="M322 172 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 z" fill="{star}"/>')
+        defs += ('<filter id="blur" x="-20%" y="-50%" width="140%" height="200%">'
+                 '<feGaussianBlur stdDeviation="14"/></filter>')
+        body += (f'<path d="{band}" fill="none" stroke="url(#band)" stroke-width="60" filter="url(#blur)" '
+                 f'opacity=".9"/><path d="{band}" fill="none" stroke="url(#band)" stroke-width="16" '
+                 'stroke-linecap="round"/><circle cx="380" cy="110" r="6" fill="#fff"/>'
+                 '<circle cx="130" cy="120" r="4" fill="#fff" opacity=".8"/>'
+                 '<circle cx="260" cy="90" r="3" fill="#fff" opacity=".7"/>')
+    body += '<path d="M16 420 L150 300 L220 360 L320 250 L496 410 V496 H16 Z" fill="#05060c"/></g>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">'
-            f'<defs>{GRAD}{inner}</defs>{tile}{body}</svg>\n')
+            f'<defs>{defs}</defs>{body}</svg>\n')
 
 
-SYMBOLIC = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 512 512">'
-            '<rect x="112" y="136" width="288" height="240" rx="44" fill="none" stroke="#2e3436" stroke-width="40"/>'
-            '<path d="M150 356 L216 284 L258 320 L306 262 L362 356 Z" fill="#2e3436"/>'
-            '<path d="M172 226 C208 188 238 240 278 206 S334 182 348 196" fill="none" stroke="#2e3436" '
-            'stroke-width="30" stroke-linecap="round"/></svg>\n')
+# panel / symbolic: the same scene as fills only (GNOME recolours fills; strokes would turn into blocks)
+SYMBOLIC = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+            '<path fill="#2e3436" d="M1 8.2C3.6 4.6 6.6 9.6 9.8 6.4 11.6 4.7 13.4 3.6 15 4.6v2'
+            'C13.6 5.8 12.3 6.6 11 8 7.6 11.4 4.6 6.6 2.4 9.6 1.8 10.4.6 9.3 1 8.2Z"/>'
+            '<path fill="#2e3436" d="M.5 15 5 10.2l2.6 2.4 3.6-4.2 4.3 5V15Z"/>'
+            '<circle fill="#2e3436" cx="12.6" cy="1.9" r="1"/></svg>\n')
 
 
 HEART = "M8 14.6 6.8 13.5C2.9 10 .4 7.7.4 4.9.4 2.6 2.2.8 4.5.8c1.3 0 2.6.6 3.5 1.6C8.9 1.4 10.2.8 11.5.8c2.3 0 4.1 1.8 4.1 4.1 0 2.8-2.5 5.1-6.4 8.6z"

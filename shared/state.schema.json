@@ -27,7 +27,8 @@
             "width": {"type": "integer", "minimum": 0},
             "height": {"type": "integer", "minimum": 0},
             "set_at": {"type": "string", "format": "date-time"},
-            "set_by": {"enum": ["manual", "next", "previous", "change-now", "scheduled"]}
+            "set_by": {"enum": ["manual", "next", "previous", "change-now", "scheduled"]},
+            "thumbnail": {"type": "string"}
           }
         }
       ]

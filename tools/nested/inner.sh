@@ -10,11 +10,12 @@ export AURORA_WALLPAPERS_NO_SYSTEMD=1
 export NO_AT_BRIDGE=1 GTK_A11Y=none    # the nested session has no AT-SPI registry
 
 gsettings set org.gnome.shell disable-user-extensions false
-# a wallpaper extension that is "enabled" (not installed) so the conflict banner shows
+# a running wallpaper extension (a stub from run.sh) so the conflict banner shows
 gsettings set org.gnome.shell enabled-extensions "['aw-test-helper@jgu', 'randomwallpaper@iflow.space']"
 gsettings set org.gnome.desktop.interface color-scheme "${COLOR_SCHEME:-prefer-dark}"
 gsettings set $NAME window-maximized true
-gsettings set $NAME style "${APP_STYLE:-black}"     # the app's own style: black, aurora, system
+gsettings set $NAME style "${APP_STYLE:-black}"
+gsettings set $NAME provider-bing-enabled true      # the optional source, so its page is shown too     # the app's own style: black, aurora, system
 
 gnome-shell --headless --virtual-monitor 1366x768 > "$OUT/shell.log" 2>&1 &
 cleanup() { kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; }
@@ -52,10 +53,11 @@ shot 04-preview
 side ${DAILY_Y:-219} 25; shot 05-daily
 side ${WM_Y:-426} 10;    shot 06-wikimedia
 side ${NASA_Y:-464} 10;  shot 07-nasa
+side ${BING_Y:-502} 10;  shot 07b-bing
 side ${HIST_Y:-333} 3;   shot 08-history
 gapplication action $NAME preferences; sleep 2; shot 08b-preferences
 ev "$PTR d.notify_absolute_motion(t, 680, 500); return true" >/dev/null; sleep 0.3
-for _ in $(seq 12); do ev "$PTR d.notify_discrete_scroll(t, Clutter.ScrollDirection.DOWN, Clutter.ScrollSource.WHEEL); return true" >/dev/null; sleep 0.1; done
+for _ in $(seq ${PREF_SCROLL:-12}); do ev "$PTR d.notify_discrete_scroll(t, Clutter.ScrollDirection.DOWN, Clutter.ScrollSource.WHEEL); return true" >/dev/null; sleep 0.1; done
 sleep 2; shot 08c-preferences-disk
 KB='global._awKeyboard ??= global.stage.context.get_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE); const k = global._awKeyboard; const t = GLib.get_monotonic_time();'
 ev "$KB k.notify_keyval(t, Clutter.KEY_Escape, Clutter.KeyState.PRESSED); return true" >/dev/null

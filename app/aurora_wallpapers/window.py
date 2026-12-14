@@ -12,18 +12,18 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, HOMEPAGE, VERSION, background, imageinfo, net, paths, widgets  # noqa: E402
-from .i18n import _  # noqa: E402
+from .i18n import LANG, _  # noqa: E402
 from .library import ImportError_  # noqa: E402
-from .providers import label as provider_label, nasa, wikimedia  # noqa: E402
+from .providers import bing, label as provider_label, nasa, wikimedia  # noqa: E402
 from .providers.base import suitable  # noqa: E402
 
 LIBRARY = (("discover", "aw-compass-symbolic", "Discover"), ("daily", "x-office-calendar-symbolic", "Daily"),
            ("favorites", "aw-heart-symbolic", "Favorites"), ("downloads", "folder-download-symbolic", "Downloads"),
            ("history", "document-open-recent-symbolic", "History"))
-SOURCES = (("src:wikimedia", "Wikimedia"), ("src:nasa", "NASA"))
+SOURCES = (("src:wikimedia", "Wikimedia"), ("src:nasa", "NASA"), ("src:bing", "Bing"))   # Bing: only when on
 ORIENTATIONS = (("landscape", "Landscape"), ("panorama", "Panoramas"), ("any", "Any shape"))
 RESOLUTIONS = (((1920, 1080), "Full HD and more"), ((2560, 1440), "QHD and more"), ((3840, 2160), "4K"))
-SOURCE_FILTER = (("all", "All sources"), ("wikimedia", "Wikimedia"), ("nasa", "NASA"))
+SOURCE_FILTER = (("all", "All sources"), ("wikimedia", "Wikimedia"), ("nasa", "NASA"), ("bing", "Bing"))
 WM_TOPICS = (("landscapes", "Landscapes"), ("mountains", "Mountains"), ("lakes", "Lakes"),
              ("waterfalls", "Waterfalls"), ("forests", "Forests"), ("coasts", "Coasts"),
              ("phenomena", "Natural phenomena"), ("astronomy", "Astronomy"))
@@ -108,8 +108,11 @@ class Window(Adw.ApplicationWindow):
         self.nav.connect("popped", lambda *_: setattr(self, "preview", None))
         self.split.set_content(Adw.NavigationPage(child=self.nav, title=_("Photos"), tag="content"))
         outer = Adw.ToolbarView(content=self.split)
-        self.banner = Adw.Banner(button_label=_("Open Extensions"))
-        self.banner.connect("button-clicked", lambda *_: self._open_extensions())
+        # another program may change the wallpaper while this window is open: show it in the status bar
+        self._desktop_bg = Gio.Settings.new("org.gnome.desktop.background")
+        self._desktop_bg.connect("changed::picture-uri", lambda *_: self.refresh())
+        self.banner = Adw.Banner(button_label=_("Turn off…"))
+        self.banner.connect("button-clicked", lambda *_: self._disable_conflicts())
         outer.add_top_bar(self.banner)
         outer.add_bottom_bar(self._status_bar())
         self.toasts.set_child(outer)
@@ -147,6 +150,10 @@ class Window(Adw.ApplicationWindow):
                 inner.append(Gtk.Label(label=text, xalign=0, hexpand=True))
                 row.set_child(inner)
                 lb.append(row)
+                if key == "src:bing":
+                    self.bing_row = row
+                    self._sync_bing_row()
+                    self.app.settings.connect("changed::provider-bing-enabled", lambda *_: self._sync_bing_row())
             lb.connect("row-activated", self._on_row)
             self.lists.append(lb)
             box.append(lb)
@@ -155,6 +162,9 @@ class Window(Adw.ApplicationWindow):
         self.lists[0].select_row(self.lists[0].get_row_at_index(0))
         tv.set_content(Gtk.ScrolledWindow(child=box, hscrollbar_policy=Gtk.PolicyType.NEVER))
         return tv
+
+    def _sync_bing_row(self):
+        self.bing_row.set_visible(self.app.settings.get_boolean("provider-bing-enabled"))
 
     def _header(self, title=""):
         hb = Adw.HeaderBar()
@@ -332,6 +342,8 @@ class Window(Adw.ApplicationWindow):
     def _discover_load(self):
         self.d_stack.set_visible_child_name("loading")
 
+        bing_on = self.app.settings.get_boolean("provider-bing-enabled")
+
         def work():
             hero = None
             try:
@@ -343,6 +355,11 @@ class Window(Adw.ApplicationWindow):
                 featured += nasa.topic("earth", 20)[:8] + nasa.topic("nebula", 20)[:6]
             except net.NetError:
                 pass
+            if bing_on:
+                try:
+                    featured += bing.archive(6, LANG)
+                except net.NetError:
+                    pass
             return hero, featured
 
         def done(result):
@@ -447,6 +464,8 @@ class Window(Adw.ApplicationWindow):
 
     # Sources -------------------------------------------------------------------------------
     def _source_page(self, name):
+        if name == "bing":
+            return self._bing_page()
         mod = wikimedia if name == "wikimedia" else nasa
         topics = (("all", "All"),) + (WM_TOPICS if name == "wikimedia" else NASA_TOPICS)
         note = (_("Featured pictures chosen by the Commons community. Each photo keeps its own license.")
@@ -495,6 +514,26 @@ class Window(Adw.ApplicationWindow):
         col.append(stack)
         load(current[0])
         return self._page(scroller, mod.LABEL, name)
+
+    def _bing_page(self):
+        scroller, col = page_shell("Bing", _("Bing photo of the day, from the last two weeks. The photos belong to "
+                                             "their authors and may only be used as your own wallpaper."))
+        stack = Gtk.Stack(vhomogeneous=False)
+        fl = widgets.flow(1, 3)
+        stack.add_named(fl, "grid")
+        stack.add_named(self._loading(), "loading")
+        stack.add_named(self._error_page(lambda: self.show_section("src:bing")), "error")
+        stack.set_visible_child_name("loading")
+        col.append(stack)
+
+        def done(items):
+            if self.section != "src:bing":
+                return
+            caps = {c.key: local_date(c.date, with_time=False) for c in items}
+            widgets.fill_flow(fl, self._cards(self._keep(items), captions=caps))
+            stack.set_visible_child_name("grid")
+        net.run(bing.archive, 15, LANG, on_done=done, on_error=lambda _e: stack.set_visible_child_name("error"))
+        return self._page(scroller, "Bing", "bing")
 
     # Library sections ----------------------------------------------------------------------
     def _library_page(self, key):
@@ -565,7 +604,8 @@ class Window(Adw.ApplicationWindow):
             self.active_lbl.set_label(_("Active wallpaper"))
             self.active_pic.set_paintable(None)
             return
-        self.active_lbl.set_label(cur["title"])
+        outside = background.changed_outside(cur.get("file"), self._desktop_bg.get_string("picture-uri"))
+        self.active_lbl.set_label(_("The wallpaper was changed outside Aurora Wallpapers") if outside else cur["title"])
         wp = self.lib.get(cur["id"])
         if wp is not None:
             wid = wp.id
@@ -578,8 +618,34 @@ class Window(Adw.ApplicationWindow):
         else:
             self.auto_lbl.set_label(_("Automatic change: off"))
 
+    def _disable_conflicts(self):
+        found = getattr(self, "conflicts", [])
+        if not found:
+            return
+        names = ", ".join(n for _u, n in found)
+        dlg = Adw.AlertDialog(heading=_("Turn off {names}?", names=names),
+                              body=_("It stops changing the wallpaper, so it no longer overwrites the photos set "
+                                     "here. You can turn it on again in Extensions."))
+        dlg.add_response("cancel", _("Cancel"))
+        dlg.add_response("extensions", _("Open Extensions"))
+        dlg.add_response("off", _("Turn off"))
+        dlg.set_response_appearance("off", Adw.ResponseAppearance.DESTRUCTIVE)
+        dlg.set_default_response("cancel")
+        dlg.set_close_response("cancel")
+
+        def on_response(_d, response):
+            if response == "extensions":
+                self._open_extensions()
+            elif response == "off":
+                failed = [n for uuid, n in found if not background.disable_extension(uuid)]
+                if failed:
+                    self.toast(_("Could not turn off {names}", names=", ".join(failed)))
+                GLib.timeout_add(800, lambda: self._check_conflicts() and False)
+        dlg.connect("response", on_response)
+        dlg.present(self)
+
     def _check_conflicts(self):
-        found = background.conflicting_extensions()
+        found = self.conflicts = background.conflicting_extensions()
         self.banner.set_title(_("{names} also changes the wallpaper. The two will overwrite each other.",
                                 names=", ".join(n for _u, n in found)) if found else "")
         self.banner.set_revealed(bool(found))
@@ -658,6 +724,9 @@ class Window(Adw.ApplicationWindow):
         if c.provider == "nasa":
             body.append(Gtk.Label(label=_("NASA does not endorse this app. The NASA logo is not used."),
                                   wrap=True, xalign=0, css_classes=["caption", "dim-label"]))
+        if c.provider == "bing":
+            body.append(Gtk.Label(label=_("Bing photos may only be used as your own wallpaper. Not affiliated "
+                                          "with Microsoft."), wrap=True, xalign=0, css_classes=["caption", "dim-label"]))
 
         clamp = Adw.Clamp(maximum_size=1100, tightening_threshold=900, child=body)
         tv.set_content(Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER))
@@ -858,7 +927,8 @@ class Window(Adw.ApplicationWindow):
                                         "Photos keep the license of their authors.",
                                 copyright="© 2026 JGu")
         about.add_credit_section(_("Photo sources"), ["Wikimedia Commons https://commons.wikimedia.org",
-                                                      "NASA Image and Video Library https://images.nasa.gov"])
+                                                      "NASA Image and Video Library https://images.nasa.gov",
+                                                      "Bing (optional) https://www.bing.com"])
         about.present(self)
 
     def show_preferences(self):

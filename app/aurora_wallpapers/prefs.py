@@ -5,7 +5,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
-from . import cache, net, paths, schedule, timeutil, timer  # noqa: E402
+from . import EXTENSION_UUID, background, cache, net, paths, schedule, timeutil, timer  # noqa: E402
 from .i18n import _  # noqa: E402
 from .providers import PROVIDERS  # noqa: E402
 
@@ -15,6 +15,7 @@ PICTURE = (("zoom", "Fill the screen (crop)"), ("scaled", "Fit inside (no crop)"
            ("spanned", "Span all screens"))
 LIMITS = ((1024, "1 GB"), (2048, "2 GB"), (5120, "5 GB"), (10240, "10 GB"), (0, "No limit"))
 STYLES = (("black", "Black"), ("aurora", "Aurora"), ("system", "System"))
+BLURS = (("none", "Sharp"), ("light", "Slightly blurred"), ("medium", "Blurred"), ("strong", "Strongly blurred"))
 
 
 def combo(title, subtitle, items, current):
@@ -77,6 +78,21 @@ class Preferences(Adw.PreferencesDialog):
         settings.connect("changed::auto-change-enabled", lambda *_: GLib.timeout_add(1500, self._timer_status))
         self._timer_status()
         page.add(auto)
+        lock = Adw.PreferencesGroup(title=_("Lock screen"),
+                                    description=_("The lock screen shows your wallpaper, blurred. Choose how much."))
+        # GNOME 51 always shows the desktop wallpaper on the lock screen, blurred; only the blur can change,
+        # and only the panel extension can change it (it runs inside GNOME Shell, also when locked)
+        blur, blur_keys = combo(_("Blur"), _("GNOME uses strongly blurred"), BLURS,
+                                settings.get_string("lockscreen-blur"))
+        blur.connect("notify::selected", lambda r, _p: settings.set_string("lockscreen-blur",
+                                                                         blur_keys[r.get_selected()]))
+        lock.add(blur)
+        self.blur_note = Adw.ActionRow(title=_("Turn on the Aurora Wallpapers panel menu in Extensions to change "
+                                               "the blur."), css_classes=["property"])
+        self.blur_note.add_prefix(Gtk.Image(icon_name="dialog-information-symbolic"))
+        lock.add(self.blur_note)
+        self._blur_note()
+        page.add(lock)
 
         src = Adw.PreferencesGroup(title=_("Photo sources"),
                                    description=_("New photos come from the sources that are on, in this order."))
@@ -84,6 +100,10 @@ class Preferences(Adw.PreferencesDialog):
             row = Adw.SwitchRow(title=mod.LABEL, active=name in settings.get_strv("providers"))
             row.connect("notify::active", lambda r, _p, n=name: self._toggle_provider(n, r.get_active()))
             src.add(row)
+        bing = Adw.SwitchRow(title="Bing", subtitle=_("Bing photo of the day, in 4K. The photos belong to their "
+                                                      "authors: only for your own wallpaper."))
+        settings.bind("provider-bing-enabled", bing, "active", Gio.SettingsBindFlags.DEFAULT)
+        src.add(bing)
         page.add(src)
 
         quality = Adw.PreferencesGroup(title=_("Picture"))
@@ -95,9 +115,6 @@ class Preferences(Adw.PreferencesDialog):
         pic, pic_keys = combo(_("Position"), None, PICTURE, settings.get_string("picture-options"))
         pic.connect("notify::selected", lambda r, _p: settings.set_string("picture-options", pic_keys[r.get_selected()]))
         quality.add(pic)
-        lock = Adw.SwitchRow(title=_("Also on the lock screen"))
-        settings.bind("apply-to-lockscreen", lock, "active", Gio.SettingsBindFlags.DEFAULT)
-        quality.add(lock)
         page.add(quality)
 
         disk = Adw.PreferencesGroup(title=_("Disk space"),
@@ -128,6 +145,11 @@ class Preferences(Adw.PreferencesDialog):
         sch.connect("notify::selected", lambda r, _p: settings.set_string("style", sch_keys[r.get_selected()]))
         look.add(sch)
         page.add(look)
+
+    def _blur_note(self):
+        # the note only when the extension is not ACTIVE in GNOME Shell (and the Shell could be asked)
+        running = background._running_extensions()
+        self.blur_note.set_visible(running is not None and EXTENSION_UUID not in running)
 
     def _check_status(self):
         svc = self.app.service if self.app else None

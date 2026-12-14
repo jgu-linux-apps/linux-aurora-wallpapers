@@ -118,6 +118,22 @@ class ServiceTest(Base, unittest.TestCase):
         self.assertIn(s["current"]["set_by"], cur_schema["properties"]["set_by"]["enum"])
 
 
+class ThumbnailTest(Base, unittest.TestCase):
+    def test_state_names_the_thumbnail(self):
+        self.svc.thumbnailer = lambda cur: f"/thumbs/{cur['id']}.jpg"
+        self.svc.set(self.ids[0])
+        self.assertEqual(self.state()["current"]["thumbnail"], f"/thumbs/{self.ids[0]}.jpg")
+
+    def test_a_failing_thumbnail_does_not_stop_the_change(self):
+        def boom(cur):
+            raise OSError("broken")
+        self.svc.thumbnailer = boom
+        self.svc.set(self.ids[0])
+        cur = self.state()["current"]
+        self.assertEqual(cur["id"], self.ids[0])
+        self.assertNotIn("thumbnail", cur)
+
+
 class ScheduledCheckTest(Base, unittest.TestCase):
     """scheduled-check on top of the service; schedule.decide itself is tested in test_schedule."""
 

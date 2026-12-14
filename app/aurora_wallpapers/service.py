@@ -22,6 +22,8 @@ class Service:
         self.clock = clock
         self.rng = rng or random.Random()
         self.listeners = []
+        # optional: wallpaper state dict -> path of a small JPEG of it (for the panel menu), or None
+        self.thumbnailer = None
 
     # ---- public actions ---------------------------------------------------------------------
     def set(self, wid, set_by="manual"):
@@ -219,6 +221,13 @@ class Service:
         data = self.build_state()
         if not keep_error:
             data["last_error"] = None
+        if data["current"] and self.thumbnailer:
+            try:
+                thumb = self.thumbnailer(data["current"])
+            except Exception:           # a broken file must not stop the change itself
+                thumb = None
+            if thumb:
+                data["current"]["thumbnail"] = thumb
         self.store.save(data)
         self._notify()
 

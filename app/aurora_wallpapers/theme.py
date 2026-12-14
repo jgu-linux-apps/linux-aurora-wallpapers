@@ -52,6 +52,7 @@ COMMON = """
 .aw-dot { min-width: 10px; min-height: 10px; border-radius: 99px; margin: 0 3px; }
 .aw-dot.wikimedia { background: #22b8e6; }
 .aw-dot.nasa { background: #ec4899; }
+.aw-dot.bing { background: #f59e0b; }
 .aw-card { padding: 6px; border-radius: 18px; }
 .aw-card-title { font-weight: 650; font-size: 14px; margin-top: 8px; }
 .aw-card-sub { font-size: 12px; opacity: 0.65; }

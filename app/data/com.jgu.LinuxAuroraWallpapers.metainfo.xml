@@ -21,6 +21,20 @@
   <url type="homepage">https://github.com/jgu-linux-apps/linux-aurora-wallpapers</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.0.7" date="2026-12-13">
+      <description>
+        <p>Optional Bing photo of the day in 4K (off by default; personal wallpaper use only).
+          The blur of the wallpaper on the lock screen can be chosen. Another extension that changes
+          the wallpaper can be turned off from the warning, and a wallpaper changed outside the app
+          is shown as such.</p>
+      </description>
+    </release>
+    <release version="0.0.6" date="2026-12-13">
+      <description>
+        <p>A panel menu (GNOME Shell extension) with the current wallpaper, previous, change now and
+          next, and the daily change switch. Preferences show the result of the last daily check.</p>
+      </description>
+    </release>
     <release version="0.0.5" date="2026-12-13">
       <description>
         <p>Daily automatic change with a systemd user timer that is on only while the feature is on,

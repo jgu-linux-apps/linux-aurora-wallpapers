@@ -1,0 +1,30 @@
+/* Aurora Wallpapers panel menu. Colours follow the Shell theme; the accent is the Aurora gradient. */
+.aw-header-item { padding: 6px 12px 2px; }
+.aw-header-item:hover, .aw-header-item:focus { background-color: transparent; }
+.aw-header { spacing: 4px; min-width: 300px; }
+.aw-thumb {
+    height: 168px;
+    border-radius: 12px;
+    background-size: cover;
+    margin-bottom: 6px;
+}
+.aw-title { font-weight: bold; max-width: 300px; }
+.aw-subtitle { font-size: 0.85em; max-width: 300px; }
+.aw-error { font-size: 0.85em; color: #f87171; max-width: 300px; }
+
+.aw-buttons-item { padding: 4px 12px 8px; }
+.aw-buttons-item:hover, .aw-buttons-item:focus { background-color: transparent; }
+.aw-buttons { spacing: 8px; }
+.aw-button { padding: 8px 10px; border-radius: 99px; }
+.aw-button .aw-button-icon { icon-size: 16px; }
+.aw-primary {
+    background-gradient-direction: horizontal;
+    background-gradient-start: #8b5cf6;
+    background-gradient-end: #22d3ee;
+    color: #ffffff;
+    font-weight: bold;
+}
+.aw-primary:hover { background-gradient-start: #9d74f8; background-gradient-end: #45dcf0; }
+.aw-primary StBoxLayout { spacing: 6px; }
+.aw-auto-line { font-size: 0.85em; padding: 0 8px; }
+

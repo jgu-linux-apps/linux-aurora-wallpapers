@@ -63,6 +63,8 @@ caller sends it.
 | `change-now` | none | extension, app | A new photo: from the photo sources, then from the local library if they fail. It can take a few seconds (download): `busy` is `true` until it ends, and the app stays running until then. |
 | `set` | `s` – wallpaper id from the library | app (the extension may send ids it read from `state.json`) | Set this wallpaper. |
 | `scheduled-check` | none | timer only | Run the schedule check (section 4). Not shown in the extension. |
+| `quit` | none | extension, app | Close the app if it runs. Callers send it with the no-auto-start flag, so it never starts the app. |
+| `auto-change` | `b` | extension | Turn the daily automatic change on or off: sets `auto-change-enabled` and enables or disables the timer in one call, also when the app was not running. Does not write `state.json`. |
 
 Rules:
 
@@ -89,12 +91,13 @@ installed and the extension shows only an "Install the app" item.
 | `auto-change-enabled` | `b` | `false` | Daily automatic change on/off. |
 | `change-time` | `s` | `'08:00'` | Local time (HH:MM) of the daily change. |
 | `manual-change-satisfies-schedule` | `b` | `true` | A manual change made after today's scheduled moment counts as today's change (section 4). |
-| `providers` | `as` | `['wikimedia', 'nasa', 'openverse']` | Photo sources in priority order. |
-| `provider-bing-enabled` | `b` | `false` | Optional Bing source (personal wallpaper use only). Never required for the automatic change. |
+| `providers` | `as` | `['wikimedia', 'nasa']` | Photo sources in priority order. Unknown names are ignored. |
+| `provider-bing-enabled` | `b` | `false` | Optional Bing photo of the day (personal wallpaper use only). When on, it is used after the `providers` sources, also by the automatic change. |
 | `min-width` | `u` | `1920` | Smallest accepted photo width after cropping to the screen shape. |
 | `min-height` | `u` | `1080` | Smallest accepted photo height after cropping to the screen shape. |
 | `picture-options` | `s` | `'zoom'` | Written to `org.gnome.desktop.background picture-options`. |
-| `apply-to-lockscreen` | `b` | `true` | Also set the lock screen picture. |
+| `apply-to-lockscreen` | `b` | `true` | Also write `org.gnome.desktop.screensaver picture-uri`. GNOME 51 ignores it: its lock screen always shows the desktop wallpaper, blurred. |
+| `lockscreen-blur` | `s` | `'strong'` | Blur of that wallpaper on the lock screen: `none`, `light`, `medium`, `strong` (GNOME's own). Applied by the extension, which therefore also runs in the `unlock-dialog` session mode and shows nothing there. |
 
 Window size and similar UI-only keys live in the same schema but are not part of the contract.
 
@@ -139,6 +142,7 @@ Path: `$XDG_DATA_HOME/linux-aurora-wallpapers/state.json`
 | Field | Meaning |
 |---|---|
 | `busy` | `true` while an action is running (the extension can show a spinner). |
+| `current.thumbnail` | Optional: a small JPEG (560 px) of the current wallpaper for the panel menu, in the app's cache. It may be missing; then show no picture. |
 | `current` | The wallpaper the app set last, or `null`. `set_by` is one of `manual`, `next`, `previous`, `change-now`, `scheduled`. |
 | `can_previous`, `can_next` | Whether `previous` / `next` will move inside the history. `next` at the end still works (it becomes `change-now`). |
 | `last_success` | Last successful change of any kind. |
@@ -183,8 +187,8 @@ that runs `gapplication action com.jgu.LinuxAuroraWallpapers scheduled-check`.
 - The app enables the timer (`systemctl --user enable --now`) when `auto-change-enabled` becomes
   `true`, and disables it when it becomes `false`: while the feature is off, nothing wakes up.
 - If the key is turned off while the app is not running, the next `scheduled-check` returns
-  "disabled" and disables the timer itself. A client that turns the key **on** while the app is
-  not running (the extension, 0.0.6) must also start the app once, so the timer gets enabled.
+  "disabled" and disables the timer itself. The extension therefore never writes the key itself:
+  it sends the `auto-change` action, which starts the app if needed and syncs the timer.
 - `AURORA_WALLPAPERS_NO_SYSTEMD=1` turns all `systemctl` calls off (tests).
 
 ## 5. Compatibility

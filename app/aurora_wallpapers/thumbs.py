@@ -31,6 +31,13 @@ def _make(src, dest):
     return dest
 
 
+def for_state(cache_dir, current):
+    """Make (once) and return the thumbnail of the current wallpaper, for the panel menu."""
+    if not current.get("file") or not os.path.exists(current["file"]):
+        return None
+    return _make(current["file"], path_for(cache_dir, current["id"]))
+
+
 def request(cache_dir, wp, callback):
     """Call callback(texture) on the main loop when the thumbnail of wp is ready."""
     if wp.id in _textures:
