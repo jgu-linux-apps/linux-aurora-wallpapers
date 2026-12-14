@@ -1,5 +1,4 @@
 """Building blocks of the window: image loading (local and remote) and photo cards."""
-from collections import OrderedDict
 
 import gi
 
@@ -8,14 +7,14 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from . import net, thumbs  # noqa: E402
+from .texcache import TextureCache  # noqa: E402
 from .i18n import _  # noqa: E402
 from .library import Wallpaper  # noqa: E402
 from .providers import label as provider_label  # noqa: E402
 from .providers.base import Candidate  # noqa: E402
 
-_cache = OrderedDict()
+_cache = TextureCache(48 * 1024 * 1024)   # network previews, about 20 of them
 _waiting = {}
-CACHE_MAX = 240
 
 
 class SizedPicture(Gtk.Picture):
@@ -53,31 +52,29 @@ def from_wallpaper(wp: Wallpaper):
 
 
 def remote_texture(url, callback):
-    """callback(texture) on the main loop; textures are kept in a small in-memory LRU cache."""
+    """callback(texture) on the main loop; decoded textures are kept in a size-limited LRU cache."""
     if not url:
         return
-    if url in _cache:
-        _cache.move_to_end(url)
-        callback(_cache[url])
+    tex = _cache.get(url)
+    if tex is not None:
+        callback(tex)
         return
     if url in _waiting:
         _waiting[url].append(callback)
         return
     _waiting[url] = [callback]
 
-    def done(data):
-        try:
-            tex = Gdk.Texture.new_from_bytes(GLib.Bytes.new(data))
-        except GLib.Error:
-            _waiting.pop(url, None)
-            return
-        _cache[url] = tex
-        while len(_cache) > CACHE_MAX:
-            _cache.popitem(last=False)
+    def fetch_and_decode():
+        # decoding a JPEG takes tens of milliseconds: in the worker, not while the grid scrolls
+        # (Gdk.Texture.new_from_bytes is thread-safe)
+        return Gdk.Texture.new_from_bytes(GLib.Bytes.new(net.get_image(url)))
+
+    def done(tex):
+        _cache.put(url, tex)
         for cb in _waiting.pop(url, []):
             cb(tex)
 
-    net.run(net.get_image, url, on_done=done, on_error=lambda _e: _waiting.pop(url, None))
+    net.run(fetch_and_decode, on_done=done, on_error=lambda _e: _waiting.pop(url, None))
 
 
 def load_image(c, cache_dir, callback, large=False):

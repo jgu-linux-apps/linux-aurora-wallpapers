@@ -27,12 +27,12 @@ function statePath() {
 
 export default class AuroraWallpapersExtension extends Extension {
     enable() {
-        this._t = Model.STRINGS[Model.pickLanguage(GLib.get_language_names())];
         this._state = null;
         this._pending = false;
         this._callError = false;
         const schema = Gio.SettingsSchemaSource.get_default()?.lookup(APP_ID, true);
         this._settings = schema ? new Gio.Settings({settings_schema: schema}) : null;
+        this._t = this._strings();
 
         this._button = new PanelMenu.Button(0.0, 'Aurora Wallpapers', false);
         this._button.add_child(new St.Icon({
@@ -54,7 +54,14 @@ export default class AuroraWallpapersExtension extends Extension {
         this._desktop = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
         this._desktopId = this._desktop.connect('changed::picture-uri', () => this._render());
         this._buildMenu();
-        this._settingsId = this._settings.connect('changed', () => this._renderAuto());
+        this._settingsId = this._settings.connect('changed', (s, key) => {
+            if (key === 'language')
+                this._rebuildMenu();
+            else if (key === 'panel-menu-visible')
+                this._syncMode();
+            else
+                this._renderAuto();
+        });
         this._openId = this._button.menu.connect('open-state-changed', (m, open) => {
             if (open)
                 this._load();         // cheap: one small file, and only when the menu opens
@@ -77,9 +84,6 @@ export default class AuroraWallpapersExtension extends Extension {
             this._desktop.disconnect(this._desktopId);
         this._desktopId = 0;
         this._desktop = null;
-        if (this._watchId)
-            Gio.bus_unwatch_name(this._watchId);
-        this._watchId = 0;
         this._blur?.destroy();
         this._blur = null;
         if (this._modeId)
@@ -94,11 +98,26 @@ export default class AuroraWallpapersExtension extends Extension {
         this._items = null;
     }
 
+    _strings() {
+        const has = this._settings?.settings_schema.has_key('language');
+        return Model.STRINGS[Model.pickLanguage(GLib.get_language_names(),
+            has ? this._settings.get_string('language') : 'system')];
+    }
+
+    _rebuildMenu() {
+        // same items, new language
+        this._t = this._strings();
+        this._button.menu.removeAll();
+        this._buildMenu();
+    }
+
     _syncMode() {
         const locked = Main.sessionMode.isLocked;
-        if (locked)
+        const wanted = this._settings?.settings_schema.has_key('panel-menu-visible')
+            ? this._settings.get_boolean('panel-menu-visible') : true;
+        if (locked || !wanted)
             this._button.menu.close();
-        this._button.visible = !locked;
+        this._button.visible = !locked && wanted;
     }
 
     // ---- menu --------------------------------------------------------------------------------
@@ -165,17 +184,19 @@ export default class AuroraWallpapersExtension extends Extension {
             const app = Shell.AppSystem.get_default().lookup_app(`${APP_ID}.desktop`);
             app?.activate();
         });
-        // always in the menu, active only while the app runs (on the bus); quitting never starts it
-        this._items.quit = menu.addAction(t.quit, () => this._send('quit', null, false));
-        this._items.quit.setSensitive(false);
-        this._watchId = Gio.bus_watch_name(Gio.BusType.SESSION, APP_ID, Gio.BusNameWatcherFlags.NONE,
-            () => this._setRunning(true), () => this._setRunning(false));
+        // always active: closes the app (if it runs; never starts it) and hides this menu until the app
+        // is opened again
+        this._items.quit = menu.addAction(t.quit, () => this._quit());
         this._renderAuto();
         this._render();
     }
 
-    _setRunning(running) {
-        this._items?.quit?.setSensitive(running);
+    _quit() {
+        this._send('quit', null, false);
+        if (this._settings?.settings_schema.has_key('panel-menu-visible'))
+            this._settings.set_boolean('panel-menu-visible', false);
+        else
+            this._button.visible = false;
     }
 
     _render() {

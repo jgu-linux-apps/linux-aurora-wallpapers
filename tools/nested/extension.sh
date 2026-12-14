@@ -66,9 +66,14 @@ click $(at "x._items.change"); wait_idle
 click $(at "x._items.previous"); wait_idle;  shot 03-after-previous
 echo "set_by after previous: $(python3 -c "import json;print(json.load(open('$STATE'))['current']['set_by'])")"
 running() { gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus -m org.freedesktop.DBus.NameHasOwner $NAME; }
-echo "app running: $(running), quit item visible/sensitive: $(ev "$EXT return [x._items.quit.visible, x._items.quit.sensitive]")"
+echo "app running: $(running), quit sensitive: $(ev "$EXT return x._items.quit.sensitive")"
 click $(at "x._items.quit"); sleep 2
-echo "after Quit: app running: $(running), quit item visible/sensitive: $(ev "$EXT return [x._items.quit.visible, x._items.quit.sensitive]")"
+echo "after Quit: app running: $(running), menu shown: $(ev "$EXT return x._button.visible"), key: $(gsettings get $NAME panel-menu-visible)"
+# opening the app brings the menu back (D-Bus activation, as from the app grid)
+gdbus call --session -d $NAME -o /com/jgu/LinuxAuroraWallpapers -m org.freedesktop.Application.Activate '{}' >/dev/null; sleep 4
+echo "after opening the app: menu shown: $(ev "$EXT return x._button.visible"), quit sensitive while not running too:"
+gdbus call --session -d $NAME -o /com/jgu/LinuxAuroraWallpapers -m org.freedesktop.Application.ActivateAction quit '[]' '{}' >/dev/null 2>&1; sleep 2
+echo "  app running: $(running), quit sensitive: $(ev "$EXT return x._items.quit.sensitive")"
 open_menu
 click $(at "x._items.auto"); sleep 3
 echo "auto-change-enabled after switch: $(gsettings get $NAME auto-change-enabled)"
@@ -78,6 +83,14 @@ gsettings set org.gnome.desktop.interface color-scheme prefer-light; sleep 2
 open_menu;                                   shot 05-light
 ev "$EXT x._button.menu.close(); return true" >/dev/null; sleep 1
 ev "$EXT return x._button.get_transformed_position()" ; shot 06-panel
+# the language setting: the menu switches at once
+labels() { ev "$EXT return [x._t.change, x._items.quit.label.text, x._items.auto.label.text]"; }
+echo "menu texts ($(gsettings get $NAME language)): $(labels)"
+gsettings set $NAME language en; sleep 2
+echo "menu texts (en): $(labels)"
+open_menu;                                   shot 06b-english
+ev "$EXT x._button.menu.close(); return true" >/dev/null; sleep 1
+gsettings set $NAME language system; sleep 2
 # the lock screen: GNOME's own blur, then "medium" from the app's setting
 lockinfo() { ev "const d = Main.screenShield._dialog; return {locked: Main.sessionMode.isLocked, menuVisible: Main.extensionManager.lookup('$UUID').stateObj._button.visible, blur: d ? [...d._backgroundGroup].map(w => { const e = w.get_effect('blur'); return e ? [e.enabled, Math.round(e.radius), e.brightness] : null; }) : null}"; }
 ev "Main.screenShield.lock(false); return true" >/dev/null; sleep 4

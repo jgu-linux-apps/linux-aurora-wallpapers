@@ -43,6 +43,20 @@
       <default>'zoom'</default>
       <summary>How the picture is fitted to the screen</summary>
     </key>
+    <key name="panel-menu-visible" type="b">
+      <default>true</default>
+      <summary>Show the panel menu</summary>
+      <description>Quit in the panel menu turns this off; opening the app turns it on again.</description>
+    </key>
+    <key name="language" type="s">
+      <choices>
+        <choice value="system"/>
+        <choice value="pl"/>
+        <choice value="en"/>
+      </choices>
+      <default>'system'</default>
+      <summary>Language of the app and the panel menu</summary>
+    </key>
     <key name="lockscreen-blur" type="s">
       <choices>
         <choice value="none"/>
@@ -53,10 +67,6 @@
       <default>'strong'</default>
       <summary>Blur of the wallpaper on the lock screen</summary>
       <description>GNOME shows the desktop wallpaper on the lock screen, strongly blurred (strong). The panel extension applies the other levels.</description>
-    </key>
-    <key name="apply-to-lockscreen" type="b">
-      <default>true</default>
-      <summary>Also set the lock screen picture</summary>
     </key>
     <!-- app only -->
     <key name="library-limit-mb" type="u">

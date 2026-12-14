@@ -24,15 +24,15 @@ class FakeBackground:
         self.applied = []
         self.fail = False
 
-    def apply(self, path, picture_options="zoom", lockscreen=True):
+    def apply(self, path, picture_options="zoom"):
         if self.fail:
             raise RuntimeError("boom")
-        self.applied.append((path, picture_options, lockscreen))
+        self.applied.append((path, picture_options))
 
 
 class FakeSettings:
     def __init__(self, **values):
-        self.values = {"picture-options": "zoom", "apply-to-lockscreen": True, "auto-change-enabled": True,
+        self.values = {"picture-options": "zoom", "auto-change-enabled": True,
                        "change-time": "08:00", "manual-change-satisfies-schedule": True}
         self.values.update({k.replace("_", "-"): v for k, v in values.items()})
 

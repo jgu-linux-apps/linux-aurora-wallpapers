@@ -13,7 +13,9 @@ RESOLUTIONS = ((1920, 1080, "1920 × 1080 (Full HD)"), (2560, 1440, "2560 × 144
                (3840, 2160, "3840 × 2160 (4K)"))
 PICTURE = (("zoom", "Fill the screen (crop)"), ("scaled", "Fit inside (no crop)"), ("centered", "Centered"),
            ("spanned", "Span all screens"))
-LIMITS = ((1024, "1 GB"), (2048, "2 GB"), (5120, "5 GB"), (10240, "10 GB"), (0, "No limit"))
+LIMITS = ((300, "300 MB"), (500, "500 MB"), (1024, "1 GB"), (2048, "2 GB"), (5120, "5 GB"), (10240, "10 GB"),
+          (CUSTOM := -1, "Your own…"), (0, "No limit"))
+CUSTOM_MIN, CUSTOM_MAX = 100, 1024 * 1024        # MB: 100 MB to 1 TB
 STYLES = (("black", "Black"), ("aurora", "Aurora"), ("system", "System"))
 BLURS = (("none", "Sharp"), ("light", "Slightly blurred"), ("medium", "Blurred"), ("strong", "Strongly blurred"))
 
@@ -32,10 +34,12 @@ def mb(n):
 
 
 class Preferences(Adw.PreferencesDialog):
-    def __init__(self, settings: Gio.Settings, app=None):
+    def __init__(self, settings: Gio.Settings, app=None, focus=None):
         super().__init__(title=_("Preferences"), search_enabled=False)
         self.s = settings
         self.app = app
+        self._handlers = []
+        self.connect("closed", self._disconnect)
         page = Adw.PreferencesPage(title=_("General"), icon_name="preferences-system-symbolic")
         self.add(page)
 
@@ -73,9 +77,10 @@ class Preferences(Adw.PreferencesDialog):
         self.check_row = Adw.ActionRow(title=_("Last check"), subtitle="…", css_classes=["property"])
         auto.add(self.check_row)
         for key in ("auto-change-enabled", "change-time", "manual-change-satisfies-schedule"):
-            settings.connect(f"changed::{key}", lambda *_: self._check_status())
+            self._handlers.append(settings.connect(f"changed::{key}", lambda *_: self._check_status()))
         self._check_status()
-        settings.connect("changed::auto-change-enabled", lambda *_: GLib.timeout_add(1500, self._timer_status))
+        self._handlers.append(settings.connect("changed::auto-change-enabled",
+                                               lambda *_: GLib.timeout_add(1500, self._timer_status)))
         self._timer_status()
         page.add(auto)
         lock = Adw.PreferencesGroup(title=_("Lock screen"),
@@ -121,9 +126,27 @@ class Preferences(Adw.PreferencesDialog):
                                     description=_("When downloaded photos take more space than this, the least "
                                                   "recently used are removed. Favorites, your own photos, the "
                                                   "current wallpaper and the last five of the history are kept."))
-        lim, lim_keys = combo(_("Downloaded photos"), None, LIMITS, settings.get_uint("library-limit-mb"))
-        lim.connect("notify::selected", lambda r, _p: self._set_limit(lim_keys[r.get_selected()]))
+        current = settings.get_uint("library-limit-mb")
+        lim, lim_keys = combo(_("Downloaded photos"), None, LIMITS, current if current in
+                              [k for k, _l in LIMITS] else CUSTOM)
+        # your own limit, in MB: shown when "Your own…" is chosen (or a value outside the list is set)
+        own = Adw.SpinRow.new_with_range(CUSTOM_MIN, CUSTOM_MAX, 50)
+        own.set_title(_("Your own limit"))
+        own.set_subtitle(_("In megabytes; 1 GB = 1024 MB"))
+        own.set_value(current if lim_keys[lim.get_selected()] == CUSTOM else 1500)
+        own.set_visible(lim_keys[lim.get_selected()] == CUSTOM)
+
+        def chosen(row, _p):
+            key = lim_keys[row.get_selected()]
+            own.set_visible(key == CUSTOM)
+            self._set_limit(int(own.get_value()) if key == CUSTOM else key)
+
+        lim.connect("notify::selected", chosen)
+        # typed values are applied when they settle, not on every key press (a trim may remove photos)
+        self._own_pending = 0
+        own.connect("notify::value", lambda r, _p: self._own_changed(int(r.get_value())))
         disk.add(lim)
+        disk.add(own)
         self.lib_row = Adw.ActionRow(title=_("Library"), subtitle="…")
         folder = Gtk.Button(icon_name="folder-open-symbolic", valign=Gtk.Align.CENTER, css_classes=["flat"],
                             tooltip_text=_("Open the folder"))
@@ -144,7 +167,23 @@ class Preferences(Adw.PreferencesDialog):
                               STYLES, settings.get_string("style"))
         sch.connect("notify::selected", lambda r, _p: settings.set_string("style", sch_keys[r.get_selected()]))
         look.add(sch)
+        # each language under its own name, so it can be found whatever language is shown now
+        langs = (("system", _("System language")), ("pl", "Polski"), ("en", "English"))
+        lng = Adw.ComboRow(title=_("Language"), subtitle=_("The app and the panel menu"),
+                           model=Gtk.StringList.new([label for _k, label in langs]))
+        keys = [k for k, _l in langs]
+        cur = settings.get_string("language")
+        lng.set_selected(keys.index(cur) if cur in keys else 0)
+        lng.connect("notify::selected", lambda r, _p: settings.set_string("language", keys[r.get_selected()]))
+        look.add(lng)
+        tray = Adw.SwitchRow(title=_("Menu in the top bar"),
+                             subtitle=_("Quit in that menu hides it until you open the app again"))
+        settings.bind("panel-menu-visible", tray, "active", Gio.SettingsBindFlags.DEFAULT)
+        look.add(tray)
         page.add(look)
+        if focus == "language":
+            # reopened after a language change: back at the row where it was made
+            self.connect("map", lambda *_: GLib.idle_add(lng.grab_focus))
 
     def _blur_note(self):
         # the note only when the extension is not ACTIVE in GNOME Shell (and the Shell could be asked)
@@ -182,6 +221,16 @@ class Preferences(Adw.PreferencesDialog):
         }
         self.check_row.set_subtitle(f"{hm(at)} – {texts.get(result, result)}")
 
+    def _disconnect(self, *_):
+        # the settings object outlives this dialog; a typed limit still waiting is applied now
+        if self._own_pending:
+            GLib.source_remove(self._own_pending)
+            self._own_pending = 0
+            self._set_limit(self._own_last)
+        for h in self._handlers:
+            self.s.disconnect(h)
+        self._handlers.clear()
+
     def _timer_status(self):
         def show(st):
             if not st.installed:
@@ -205,6 +254,18 @@ class Preferences(Adw.PreferencesDialog):
             self.lib_row.set_subtitle(_("Downloaded: {down} · your own: {own}", down=mb(down), own=mb(own)))
         net.run(work, on_done=lambda n: self.cache_row.set_subtitle(
             _("{size} – previews and source answers, downloaded again when needed", size=mb(n))))
+
+    def _own_changed(self, value):
+        self._own_last = value
+        if self._own_pending:
+            GLib.source_remove(self._own_pending)
+
+        def apply():
+            self._own_pending = 0
+            self._set_limit(value)
+            return False
+
+        self._own_pending = GLib.timeout_add(800, apply)
 
     def _set_limit(self, value):
         self.s.set_uint("library-limit-mb", value)

@@ -12,13 +12,20 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Gdk, GdkPixbuf, GLib  # noqa: E402
 
+from .texcache import TextureCache  # noqa: E402
+
 WIDTH = 560
 _pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="thumbs")
-_textures = {}
+_textures = TextureCache(48 * 1024 * 1024)   # library thumbnails, about 60 of them
 
 
 def path_for(cache_dir, wid):
     return os.path.join(cache_dir, "thumbnails", f"{wid}-{WIDTH}.jpg")
+
+
+def _texture(src, dest):
+    """In the worker: make the thumbnail file if needed and decode it (thread-safe in GTK 4)."""
+    return Gdk.Texture.new_from_filename(_make(src, dest))
 
 
 def _make(src, dest):
@@ -40,33 +47,30 @@ def for_state(cache_dir, current):
 
 def request(cache_dir, wp, callback):
     """Call callback(texture) on the main loop when the thumbnail of wp is ready."""
-    if wp.id in _textures:
-        callback(_textures[wp.id])
+    tex = _textures.get(wp.id)
+    if tex is not None:
+        callback(tex)
         return
     dest = path_for(cache_dir, wp.id)
 
     def done(fut):
         try:
-            path = fut.result()
+            tex = fut.result()
         except Exception:
             return
-        GLib.idle_add(_deliver, wp.id, path, callback)
+        GLib.idle_add(_deliver, wp.id, tex, callback)
 
-    _pool.submit(_make, wp.file, dest).add_done_callback(done)
+    _pool.submit(_texture, wp.file, dest).add_done_callback(done)
 
 
-def _deliver(wid, path, callback):
-    try:
-        tex = _textures.get(wid) or Gdk.Texture.new_from_filename(path)
-    except GLib.Error:
-        return False
-    _textures[wid] = tex
+def _deliver(wid, tex, callback):
+    _textures.put(wid, tex)
     callback(tex)
     return False
 
 
 def forget(cache_dir, wid):
-    _textures.pop(wid, None)
+    _textures.pop(wid)
     try:
         os.remove(path_for(cache_dir, wid))
     except FileNotFoundError:

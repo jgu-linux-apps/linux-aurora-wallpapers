@@ -56,7 +56,9 @@ export const STRINGS = {
 };
 
 /** 'pl' or 'en' from the list GLib.get_language_names() returns. */
-export function pickLanguage(names) {
+export function pickLanguage(names, choice = 'system') {
+    if (choice === 'pl' || choice === 'en')
+        return choice;     // the app's "language" setting
     return names.some(n => n.startsWith('pl')) ? 'pl' : 'en';
 }
 

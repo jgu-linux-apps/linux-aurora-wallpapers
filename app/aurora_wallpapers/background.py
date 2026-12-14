@@ -35,14 +35,16 @@ def _schema_has_key(schema_id, key):
 
 
 class GnomeBackground:
-    def apply(self, path, picture_options="zoom", lockscreen=True):
+    def apply(self, path, picture_options="zoom"):
         uri = Gio.File.new_for_path(path).get_uri()
         bg = Gio.Settings.new("org.gnome.desktop.background")
         bg.set_string("picture-uri", uri)
         if _schema_has_key("org.gnome.desktop.background", "picture-uri-dark"):
             bg.set_string("picture-uri-dark", uri)
         bg.set_string("picture-options", picture_options)
-        if lockscreen and _schema_has_key("org.gnome.desktop.screensaver", "picture-uri"):
+        # GNOME 51 shows the desktop wallpaper (blurred) when locked; the screensaver key is still set
+        # for tools and older versions that read it
+        if _schema_has_key("org.gnome.desktop.screensaver", "picture-uri"):
             ss = Gio.Settings.new("org.gnome.desktop.screensaver")
             ss.set_string("picture-uri", uri)
             ss.set_string("picture-options", picture_options)

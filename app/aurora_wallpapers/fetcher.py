@@ -7,7 +7,7 @@ import os
 import random
 
 from . import net
-from .i18n import LANG
+from . import i18n
 from .providers import bing, nasa, wikimedia
 from .providers.base import suitable
 
@@ -32,7 +32,7 @@ def _candidates(name, rng, today=None):
             rng.shuffle(items)
             yield from items
     elif name == bing.NAME:
-        items = bing.archive(15, LANG)
+        items = bing.archive(15, i18n.lang())
         if items:
             yield items[0]                  # today's photo first, like the Wikimedia picture of the day
             rest = items[1:]

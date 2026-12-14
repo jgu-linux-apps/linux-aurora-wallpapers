@@ -196,8 +196,7 @@ class Service:
         if not os.path.exists(wp.file):
             return self._fail("file-missing", f"The photo file is missing: {wp.file}")
         try:
-            self.bg.apply(wp.file, self.settings.get_string("picture-options"),
-                          self.settings.get_boolean("apply-to-lockscreen"))
+            self.bg.apply(wp.file, self.settings.get_string("picture-options"))
         except Exception as e:      # GSettings errors are rare but must not crash the service
             return self._fail("apply-failed", str(e))
         at = timeutil.iso(self.clock())

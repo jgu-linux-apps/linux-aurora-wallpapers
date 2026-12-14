@@ -12,7 +12,8 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, HOMEPAGE, VERSION, background, imageinfo, net, paths, widgets  # noqa: E402
-from .i18n import LANG, _  # noqa: E402
+from . import i18n  # noqa: E402
+from .i18n import _  # noqa: E402
 from .library import ImportError_  # noqa: E402
 from .providers import bing, label as provider_label, nasa, wikimedia  # noqa: E402
 from .providers.base import suitable  # noqa: E402
@@ -73,6 +74,7 @@ class Window(Adw.ApplicationWindow):
         self.svc = app.service
         self.lib = app.library
         self.settings = app.settings
+        self._handlers = []    # on the app's settings, which outlive this window
         self.cache = paths.cache_dir()
         self.section = "discover"
         self.current_id = None
@@ -87,7 +89,7 @@ class Window(Adw.ApplicationWindow):
         self._build()
         self.svc.listeners.append(self.refresh)
         for key in ("auto-change-enabled", "change-time"):
-            self.settings.connect(f"changed::{key}", lambda *_: self._refresh_status())
+            self._handlers.append(self.settings.connect(f"changed::{key}", lambda *_: self._refresh_status()))
         self.connect("close-request", self._on_close)
         self.show_section("discover")
         self.refresh()
@@ -153,7 +155,8 @@ class Window(Adw.ApplicationWindow):
                 if key == "src:bing":
                     self.bing_row = row
                     self._sync_bing_row()
-                    self.app.settings.connect("changed::provider-bing-enabled", lambda *_: self._sync_bing_row())
+                    self._handlers.append(self.settings.connect("changed::provider-bing-enabled",
+                                                                lambda *_: self._sync_bing_row()))
             lb.connect("row-activated", self._on_row)
             self.lists.append(lb)
             box.append(lb)
@@ -174,6 +177,9 @@ class Window(Adw.ApplicationWindow):
         menu = Gio.Menu()
         menu.append(_("Preferences"), "app.preferences")
         menu.append(_("About Aurora Wallpapers"), "app.about")
+        end = Gio.Menu()      # a separate section: drawn below a separator
+        end.append(_("Quit"), "app.quit")
+        menu.append_section(None, end)
         hb.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
                                    tooltip_text=_("Main menu")))
         return hb
@@ -213,6 +219,21 @@ class Window(Adw.ApplicationWindow):
                 other.unselect_all()
         self.show_section(row.key)
         self.split.set_show_content(True)
+
+    def select_section(self, key):
+        """Show a section and mark its row in the sidebar (falls back to Discover)."""
+        for lb in self.lists:
+            lb.unselect_all()
+        for lb in self.lists:
+            i = 0
+            while (row := lb.get_row_at_index(i)) is not None:
+                if getattr(row, "key", None) == key and row.get_visible():
+                    lb.select_row(row)
+                    self.show_section(key)
+                    return
+                i += 1
+        self.lists[0].select_row(self.lists[0].get_row_at_index(0))
+        self.show_section("discover")
 
     def show_section(self, key):
         self.section = key
@@ -357,7 +378,7 @@ class Window(Adw.ApplicationWindow):
                 pass
             if bing_on:
                 try:
-                    featured += bing.archive(6, LANG)
+                    featured += bing.archive(6, i18n.lang())
                 except net.NetError:
                     pass
             return hero, featured
@@ -431,7 +452,10 @@ class Window(Adw.ApplicationWindow):
         net.run(work, on_done=done, on_error=lambda _e: self.d_stack.set_visible_child_name("error"))
 
     def _open_all(self):
-        scroller, col = page_shell(_("Featured photos"), _("Selected photos from Wikimedia Commons and NASA."))
+        note = (_("Selected photos from Wikimedia Commons, NASA and Bing.")
+                if self.settings.get_boolean("provider-bing-enabled")
+                else _("Selected photos from Wikimedia Commons and NASA."))
+        scroller, col = page_shell(_("Featured photos"), note)
         fl = widgets.flow(1, 4)
         widgets.fill_flow(fl, self._cards(self.discover.get("filtered") or []))
         col.append(fl)
@@ -532,7 +556,7 @@ class Window(Adw.ApplicationWindow):
             caps = {c.key: local_date(c.date, with_time=False) for c in items}
             widgets.fill_flow(fl, self._cards(self._keep(items), captions=caps))
             stack.set_visible_child_name("grid")
-        net.run(bing.archive, 15, LANG, on_done=done, on_error=lambda _e: stack.set_visible_child_name("error"))
+        net.run(bing.archive, 15, i18n.lang(), on_done=done, on_error=lambda _e: stack.set_visible_child_name("error"))
         return self._page(scroller, "Bing", "bing")
 
     # Library sections ----------------------------------------------------------------------
@@ -931,9 +955,9 @@ class Window(Adw.ApplicationWindow):
                                                       "Bing (optional) https://www.bing.com"])
         about.present(self)
 
-    def show_preferences(self):
+    def show_preferences(self, focus=None):
         from .prefs import Preferences
-        Preferences(self.settings, self.app).present(self)
+        Preferences(self.settings, self.app, focus=focus).present(self)
 
     def _on_close(self, *_):
         if self.refresh in self.svc.listeners:
@@ -943,5 +967,10 @@ class Window(Adw.ApplicationWindow):
             self.settings.set_int("window-width", w)
             self.settings.set_int("window-height", h)
         self.settings.set_boolean("window-maximized", self.is_maximized())
-        self.app.window = None
+        # the app's settings outlive this window (a language change rebuilds it)
+        for h in self._handlers:
+            self.settings.disconnect(h)
+        self._handlers.clear()
+        if self.app.window is self:
+            self.app.window = None
         return False

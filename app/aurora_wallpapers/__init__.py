@@ -1,5 +1,5 @@
 """Aurora Wallpapers – photos as the GNOME desktop wallpaper, with author and license."""
-VERSION = "0.0.7"
+VERSION = "0.0.8"
 APP_ID = "com.jgu.LinuxAuroraWallpapers"
 PKG = "linux-aurora-wallpapers"
 EXTENSION_UUID = "aurora-wallpapers@jgu"

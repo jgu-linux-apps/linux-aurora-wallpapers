@@ -14,7 +14,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, VERSION, cache, fetcher, iconsync, imageinfo, net, paths, thumbs, timer  # noqa: E402
+from . import APP_ID, VERSION, cache, fetcher, i18n, iconsync, imageinfo, net, paths, thumbs, timer  # noqa: E402
 from .background import GnomeBackground  # noqa: E402
 from .library import Library  # noqa: E402
 from .providers import active_order  # noqa: E402
@@ -40,6 +40,8 @@ class App(Adw.Application):
         Adw.Application.do_startup(self)
         GLib.set_application_name("Aurora Wallpapers")
         self.settings = Gio.Settings.new(APP_ID)
+        i18n.set_language(self.settings.get_string("language"))
+        self.settings.connect("changed::language", lambda *_: GLib.idle_add(self._language_changed))
         data = paths.data_dir()
         self.library = Library(data)
         self.service = Service(self.library, StateStore(paths.state_file(data)), GnomeBackground(), self.settings)
@@ -59,11 +61,32 @@ class App(Adw.Application):
         if display is not None:
             Gtk.IconTheme.get_for_display(display).add_search_path(ACTION_ICONS)
 
+    def _language_changed(self):
+        """Rebuild the window in the new language and reopen Preferences, where the choice was made."""
+        i18n.set_language(self.settings.get_string("language"))
+        old = self.window
+        if old is None:
+            return False
+        self.hold()
+        section = getattr(old, "section", "discover")
+        self.window = None
+        self.do_activate()
+        old.close()
+        old.destroy()
+        self.window.select_section(section)
+        self.window.show_preferences(focus="language")
+        self.release()
+        return False
+
     def do_activate(self):
+        # Quit in the panel menu hid the menu; opening the app brings it back
+        if not self.settings.get_boolean("panel-menu-visible"):
+            self.settings.set_boolean("panel-menu-visible", True)
         if self.window is None:
             from .theme import Theme
             from .window import Window
-            self.theme = Theme(self.settings)
+            if getattr(self, "theme", None) is None:
+                self.theme = Theme(self.settings)
             self.window = Window(self)
             self.sync_timer()
         self.window.present()

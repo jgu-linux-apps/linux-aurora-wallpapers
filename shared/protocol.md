@@ -96,8 +96,9 @@ installed and the extension shows only an "Install the app" item.
 | `min-width` | `u` | `1920` | Smallest accepted photo width after cropping to the screen shape. |
 | `min-height` | `u` | `1080` | Smallest accepted photo height after cropping to the screen shape. |
 | `picture-options` | `s` | `'zoom'` | Written to `org.gnome.desktop.background picture-options`. |
-| `apply-to-lockscreen` | `b` | `true` | Also write `org.gnome.desktop.screensaver picture-uri`. GNOME 51 ignores it: its lock screen always shows the desktop wallpaper, blurred. |
 | `lockscreen-blur` | `s` | `'strong'` | Blur of that wallpaper on the lock screen: `none`, `light`, `medium`, `strong` (GNOME's own). Applied by the extension, which therefore also runs in the `unlock-dialog` session mode and shows nothing there. |
+| `language` | `s` | `'system'` | Language of the app and the panel menu: `system` (the desktop language), `pl`, `en`. Both follow a change at once. |
+| `panel-menu-visible` | `b` | `true` | The panel menu is shown. Its Quit item closes the app and sets this to `false`; opening the app (activate) sets it back to `true`. |
 
 Window size and similar UI-only keys live in the same schema but are not part of the contract.
 

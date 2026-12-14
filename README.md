@@ -26,7 +26,7 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 - **Lock screen**: GNOME shows your wallpaper there, blurred; choose sharp, slightly blurred,
   blurred or strongly blurred (GNOME's own). The panel menu extension applies it.
 - Preferences: automatic change time, photo sources, minimum resolution, position, lock screen,
-  disk space and the style. Polish and English.
+  disk space, the style and the language (system, Polish or English; the panel menu follows it).
 - Downloads that survive a bad connection: busy sources are retried after the time they ask for,
   cut downloads resume where they stopped, and incomplete files are never used.
 - A cache for source answers and previews (about 300 MB at most): browsing is faster, and works

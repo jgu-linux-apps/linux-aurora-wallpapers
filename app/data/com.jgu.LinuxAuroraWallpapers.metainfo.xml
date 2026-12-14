@@ -21,6 +21,16 @@
   <url type="homepage">https://github.com/jgu-linux-apps/linux-aurora-wallpapers</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.0.8" date="2026-12-14">
+      <description>
+        <p>Choose the language in Preferences: the system language, Polish or English. The app and
+          the panel menu switch at once.</p>
+        <p>Quit in the panel menu closes the app and hides the menu until the app is opened again;
+          Quit is also in the app menu. Pictures are decoded off the main thread, and the
+          pictures kept in memory are limited by size, so browsing stays smooth and light.</p>
+        <p>Smaller disk limits for downloaded photos (300 MB, 500 MB) and a limit of your own.</p>
+      </description>
+    </release>
     <release version="0.0.7" date="2026-12-13">
       <description>
         <p>Optional Bing photo of the day in 4K (off by default; personal wallpaper use only).

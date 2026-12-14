@@ -1,8 +1,20 @@
-"""English source strings, Polish translation. Language: AURORA_WALLPAPERS_LANG=pl|en, else the system."""
+"""English source strings, Polish translation.
+
+Language: AURORA_WALLPAPERS_LANG=pl|en (tests) wins; then the "language" setting (system, pl, en);
+"system" follows the desktop language."""
 import locale
 import os
 
 PL = {
+    'Menu in the top bar': 'Menu na górnym pasku',
+    'Quit in that menu hides it until you open the app again': '„Zakończ” w tym menu chowa je do następnego otwarcia aplikacji',
+    'Your own…': 'Własny…',
+    'Your own limit': 'Własny limit',
+    'In megabytes; 1 GB = 1024 MB': 'W megabajtach; 1 GB = 1024 MB',
+    'Quit': 'Zakończ',
+    'Language': 'Język',
+    'System language': 'Język systemu',
+    'The app and the panel menu': 'Aplikacja i menu w panelu',
     'Blur': 'Rozmycie',
     'GNOME uses strongly blurred': 'GNOME domyślnie: mocno rozmyta',
     'The lock screen shows your wallpaper, blurred. Choose how much.': 'Ekran blokady pokazuje Twoją tapetę, rozmytą. Wybierz, jak bardzo.',
@@ -13,7 +25,6 @@ PL = {
     'Could not turn off {names}': 'Nie udało się wyłączyć: {names}',
     'The wallpaper was changed outside Aurora Wallpapers': 'Tapetę zmieniono poza Aurora Wallpapers',
     'Lock screen': 'Ekran blokady',
-    'The wallpaper, blurred; GNOME uses strongly blurred': 'Tapeta, rozmyta; GNOME domyślnie mocno',
     'Sharp': 'Ostra',
     'Slightly blurred': 'Lekko rozmyta',
     'Blurred': 'Rozmyta',
@@ -58,7 +69,6 @@ PL = {
     'Active wallpaper': 'Aktywna tapeta',
     'Add your own photos': 'Dodaj własne zdjęcia',
     'All sources': 'Wszystkie źródła',
-    'Also on the lock screen': 'Także na ekranie blokady',
     'Any shape': 'Dowolny kształt',
     'Appearance': 'Wygląd',
     'Astronomy': 'Astronomia',
@@ -74,7 +84,6 @@ PL = {
     "Couldn't load the photos": 'Nie udało się wczytać zdjęć',
     'Credit': 'Podziękowania',
     'Daily': 'Codzienna',
-    'Dark': 'Ciemny',
     'Date': 'Data',
     'Description': 'Opis',
     'Discover': 'Odkrywaj',
@@ -89,7 +98,6 @@ PL = {
     'Fill the screen (crop)': 'Wypełnij ekran (przytnij)',
     'Find a photo for your desktop.': 'Znajdź zdjęcie na swój pulpit.',
     'Fit inside (no crop)': 'Dopasuj (bez przycinania)',
-    'Follow the system': 'Jak w systemie',
     'Forests': 'Lasy',
     'Full HD and more': 'Full HD i więcej',
     'QHD and more': 'QHD i więcej',
@@ -101,7 +109,6 @@ PL = {
     'Lakes': 'Jeziora',
     'Landscape': 'Poziome',
     'Landscapes': 'Krajobrazy',
-    'Light': 'Jasny',
     'Loading photos…': 'Wczytywanie zdjęć…',
     'Mark a photo with the heart to keep it here.': 'Oznacz zdjęcie serduszkiem, aby trafiło tutaj.',
     'Minimum resolution': 'Minimalna rozdzielczość',
@@ -130,6 +137,7 @@ PL = {
     'Search photos, e.g. aurora, mountains, nebula': 'Szukaj zdjęć, np. zorza, góry, mgławica',
     'See all →': 'Zobacz wszystkie →',
     'Selected photos from Wikimedia Commons and NASA.': 'Wybrane zdjęcia z Wikimedia Commons i NASA.',
+    'Selected photos from Wikimedia Commons, NASA and Bing.': 'Wybrane zdjęcia z Wikimedia Commons, NASA i Bing.',
     'Set or download a photo from Discover, or add your own with +.': 'Ustaw lub pobierz zdjęcie w Odkrywaj albo dodaj własne przyciskiem +.',
     'No photos yet': 'Brak zdjęć',
     'Show file': 'Pokaż plik',
@@ -147,26 +155,17 @@ PL = {
     "Favorites": "Ulubione",
     "History": "Historia",
     "On your desktop": "Na pulpicie",
-    "Nothing set yet": "Jeszcze nic nie ustawiono",
     "Previous wallpaper": "Poprzednia tapeta",
     "Next wallpaper": "Następna tapeta",
     "Change now": "Zmień teraz",
-    "Add photos": "Dodaj zdjęcia",
-    "Add photos…": "Dodaj zdjęcia…",
     "Main menu": "Menu główne",
     "About Aurora Wallpapers": "O programie Aurora Wallpapers",
     "Images": "Obrazy",
-    "Start your library": "Zacznij swoją bibliotekę",
-    "Add your own photos. Photo sources such as Wikimedia Commons and NASA come in the next version.":
-        "Dodaj własne zdjęcia. Źródła zdjęć, takie jak Wikimedia Commons i NASA, pojawią się w następnej wersji.",
     "No favorites yet": "Brak ulubionych",
-    "Mark a photo with the star to keep it here.": "Oznacz zdjęcie gwiazdką, aby trafiło tutaj.",
     "No history yet": "Historia jest pusta",
     "Wallpapers you set will be listed here.": "Tu pojawią się ustawione tapety.",
     "Set as wallpaper": "Ustaw jako tapetę",
     "Set as wallpaper again": "Ustaw ponownie",
-    "Add to favorites": "Dodaj do ulubionych",
-    "Remove from favorites": "Usuń z ulubionych",
     "Remove from library": "Usuń z biblioteki",
     "Remove this photo?": "Usunąć to zdjęcie?",
     "The photo is deleted from the library folder. The original file you imported is not touched.":
@@ -178,7 +177,6 @@ PL = {
     "License": "Licencja",
     "Source": "Źródło",
     "Resolution": "Rozdzielczość",
-    "Added": "Dodano",
     "Unknown": "Nieznany",
     "Your own photo": "Twoje zdjęcie",
     "Your own file": "Twój plik",
@@ -197,9 +195,7 @@ PL = {
     "Photos": "Zdjęcia",
     "{n} photos": "Zdjęcia: {n}",
     "Set {date}": "Ustawiono {date}",
-    "Photo": "Zdjęcie",
     "Photos for your desktop, with author and license": "Zdjęcia na pulpit, z autorem i licencją",
-    "Back": "Wstecz",
 }
 
 
@@ -217,7 +213,24 @@ def _detect():
         return "en"
 
 
-LANG = _detect()
+_SYSTEM = _detect()
+LANG = _SYSTEM
+
+
+def set_language(choice):
+    """Apply the "language" setting: "pl", "en", or "system". Strings are looked up at call time."""
+    global LANG
+    forced = os.environ.get("AURORA_WALLPAPERS_LANG")
+    if forced in ("pl", "en"):
+        LANG = forced
+    elif choice in ("pl", "en"):
+        LANG = choice
+    else:
+        LANG = _detect() if forced else _SYSTEM
+
+
+def lang():
+    return LANG
 
 
 def _(text, **kw):

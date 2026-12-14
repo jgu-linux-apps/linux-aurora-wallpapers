@@ -16,6 +16,10 @@ const cur = {id: 'a1', title: 'Fjord', author: 'Jane', license: 'CC BY 4.0', sou
 
 eq(M.pickLanguage(['pl_PL.UTF-8', 'pl', 'C']), 'pl', 'polish');
 eq(M.pickLanguage(['en_US.UTF-8', 'C']), 'en', 'english');
+eq(M.pickLanguage(['pl_PL.UTF-8', 'pl', 'C'], 'en'), 'en', 'setting wins over the system');
+eq(M.pickLanguage(['en_US.UTF-8', 'C'], 'pl'), 'pl', 'setting wins: polish');
+eq(M.pickLanguage(['pl_PL.UTF-8'], 'system'), 'pl', 'system follows the desktop');
+eq(Object.keys(M.STRINGS.pl).sort().join(), Object.keys(M.STRINGS.en).sort().join(), 'same texts in both languages');
 
 eq(M.parseState('not json'), null, 'broken json');
 eq(M.parseState('{"version": 2}'), null, 'unknown version');
