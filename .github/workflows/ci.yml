@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Tests and package on ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # the newest LTS and the newest regular release (the app needs libadwaita 1.7+)
+        image: ["ubuntu:latest", "ubuntu:rolling"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gdkpixbuf-2.0 \
+            gir1.2-soup-3.0 librsvg2-common libglib2.0-bin gjs desktop-file-utils appstream \
+            dpkg-dev ca-certificates
+
+      - name: Show GTK and libadwaita versions
+        run: |
+          python3 -c 'import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); from gi.repository import Gtk, Adw; print("GTK", Gtk.get_major_version(), Gtk.get_minor_version(), "| libadwaita", Adw.get_major_version(), Adw.get_minor_version())'
+
+      # unit tests (offline), schema / desktop / metainfo checks, the panel menu model, then the .deb
+      - name: Build the package
+        run: bash packaging/build.sh
+
+      - name: Install it
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/linux-aurora-wallpapers_*_all.deb
+          linux-aurora-wallpapers --version
+          test -f /usr/share/gnome-shell/extensions/aurora-wallpapers@jgu/metadata.json
+
+      - name: Upload the package
+        if: matrix.image == 'ubuntu:rolling'
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb

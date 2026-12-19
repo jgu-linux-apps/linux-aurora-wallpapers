@@ -3,10 +3,10 @@
 Photos as your GNOME desktop wallpaper, with the author, license and source of every photo.
 Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 
-> Status: **0.0.7**, early development. Wikimedia Commons, NASA and the optional Bing source,
-> the daily automatic change, the panel menu and the lock screen blur work.
+> Status: **0.1.0**, the first stable version. Wikimedia Commons, NASA and the optional Bing
+> source, the daily automatic change, the panel menu and the lock screen blur.
 
-## Features (0.0.7)
+## Features
 
 - **Discover**: the Wikimedia Commons picture of the day, featured photos from Wikimedia Commons
   and NASA, search, and filters for shape (landscape, panorama), resolution and source.
@@ -31,7 +31,8 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
   cut downloads resume where they stopped, and incomplete files are never used.
 - A cache for source answers and previews (about 300 MB at most): browsing is faster, and works
   with older results when offline. **Preferences → Disk space** shows the space used and clears it.
-- Downloaded photos stay within a limit (2 GB by default): the least recently used go first.
+- Downloaded photos stay within a limit (2 GB by default; from 300 MB, or a limit of your own): the
+  least recently used go first.
   Favorites, your own photos, the current wallpaper and the last five of the history are kept.
 - No background process. The app exports its actions over D-Bus and is started on demand.
 
@@ -42,15 +43,19 @@ Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
   day's change (can be turned off). With automatic change off, the timer is off too.
 - **Panel menu** (the GNOME Shell extension "Aurora Wallpapers", included in the package): the
   current wallpaper with its author and licence, **Previous**, **Change now** and **Next**, the
-  daily change switch, and links to the photo page and the app. It runs no process of its own and
-  never goes online: it reads the app's state file and sends the app commands over D-Bus.
+  daily change switch, links to the photo page and the app, and **Quit**, which closes the app and
+  hides the menu until you open the app again. It runs no process of its own and never goes
+  online: it reads the app's state file and sends the app commands over D-Bus.
 - Three styles: **Black** (default), **Aurora** (the series' colours, light or dark as the system)
   and **System** (plain GNOME look).
 
 ## Install
 
+Download `linux-aurora-wallpapers_<version>_all.deb` from
+[Releases](https://github.com/jgu-linux-apps/linux-aurora-wallpapers/releases) and install it:
+
 ```bash
-sudo apt install ./linux-aurora-wallpapers_0.0.7_all.deb
+sudo apt install ./linux-aurora-wallpapers_0.1.0_all.deb
 ```
 
 Requirements: Ubuntu 24.04 or newer with GNOME (tested on Ubuntu 26.10, GNOME 51), Python 3.12+,
@@ -97,11 +102,19 @@ app/bin/linux-aurora-wallpapers          # run from the source tree (compiles th
 gjs -m tests/extension/test_model.js     # the panel menu logic
 tests/run-dbus-tests.sh                  # private bus, in-memory settings, memory-limited scope
 packaging/build.sh                       # tests + checks + dist/linux-aurora-wallpapers_<version>_all.deb
+tools/nested/run.sh OUT                  # the app in a nested GNOME Shell, with screenshots
+                                         # (SCENARIO=extension for the panel menu)
 python3 tools/make_icons.py              # regenerate the icons
 ```
 
 ## Version history
 
+- **0.1.0** – the first stable version: Wikimedia Commons, NASA and the optional Bing photo of
+  the day in 4K, the daily automatic change, the panel menu with Quit, the lock screen blur, the
+  language choice (Polish or English) and disk limits. Packages are built by GitHub Actions.
+- **0.0.8** – language choice in Preferences (system, Polish, English) for the app and the panel
+  menu; Quit in the app menu and in the panel menu; pictures decoded off the main thread and kept
+  in memory within a size limit; disk limits of 300 MB and 500 MB and a limit of your own.
 - **0.0.7** – optional Bing source, lock screen blur, turning off a conflicting extension, wallpaper
   changed outside the app detected; conflicts count only extensions GNOME Shell reports active.
   Openverse was dropped: outside Wikimedia it only offers pictures too small for a wallpaper.

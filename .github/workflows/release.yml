@@ -1,0 +1,74 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 tests and builds the .deb and the source archive
+# and publishes them as a GitHub Release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ubuntu:rolling
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches the app version
+        run: |
+          VERSION=$(sed -n 's/^VERSION = "\(.*\)"/\1/p' app/aurora_wallpapers/__init__.py)
+          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match app/aurora_wallpapers/__init__.py (${VERSION})"; exit 1
+          fi
+
+      - name: Install system packages
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gdkpixbuf-2.0 \
+            gir1.2-soup-3.0 librsvg2-common libglib2.0-bin gjs desktop-file-utils appstream \
+            dpkg-dev ca-certificates git
+
+      - name: Build and install the package
+        run: |
+          bash packaging/build.sh
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/linux-aurora-wallpapers_*_all.deb
+          linux-aurora-wallpapers --version
+
+      - name: Source archive
+        run: |
+          git config --global --add safe.directory "$PWD"
+          VERSION=${GITHUB_REF_NAME#v}
+          git archive --format=tar.gz --prefix="linux-aurora-wallpapers-${VERSION}/" \
+            -o "dist/linux-aurora-wallpapers-${VERSION}-src.tar.gz" HEAD
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          # the version's entry from README.md: from "- **X.Y.Z** –" up to the next entry
+          NOTES=$(awk -v v="- **${VERSION}** – " '
+            index($0, v) == 1 { on = 1; sub(/^- \*\*[^*]*\*\* – /, ""); print; next }
+            on && /^- \*\*/ { exit }
+            on && /^$/ { exit }
+            on { sub(/^  /, ""); print }' README.md)
+          gh release create "${GITHUB_REF_NAME}" dist/*.deb dist/*.tar.gz \
+            --title "Aurora Wallpapers ${VERSION}" \
+            --notes "${NOTES:-See README.md for the version history.}"
