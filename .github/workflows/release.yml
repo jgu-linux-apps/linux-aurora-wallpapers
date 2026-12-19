@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     container: ubuntu:rolling
     steps:
+      # git first: without it, checkout copies the files without the repository (no git archive)
+      - name: Install git
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git ca-certificates
+
       - uses: actions/checkout@v4
 
       - name: Check that the tag matches the app version
@@ -29,7 +35,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             python3 python3-gi gir1.2-glib-2.0 gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-gdkpixbuf-2.0 \
             gir1.2-soup-3.0 librsvg2-common libglib2.0-bin gjs desktop-file-utils appstream \
-            dpkg-dev ca-certificates git
+            dpkg-dev
 
       - name: Build and install the package
         run: |
