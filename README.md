@@ -3,7 +3,7 @@
 Photos as your GNOME desktop wallpaper, with the author, license and source of every photo.
 Part of the free **JGu Linux Apps** series for Ubuntu GNOME.
 
-> Status: **0.1.0**, the first stable version. Wikimedia Commons, NASA and the optional Bing
+> Status: **0.1.1**, the first stable version. Wikimedia Commons, NASA and the optional Bing
 > source, the daily automatic change, the panel menu and the lock screen blur.
 
 ## Features
@@ -55,7 +55,7 @@ Download `linux-aurora-wallpapers_<version>_all.deb` from
 [Releases](https://github.com/jgu-linux-apps/linux-aurora-wallpapers/releases) and install it:
 
 ```bash
-sudo apt install ./linux-aurora-wallpapers_0.1.0_all.deb
+sudo apt install ./linux-aurora-wallpapers_0.1.1_all.deb
 ```
 
 Requirements: Ubuntu 24.04 or newer with GNOME (tested on Ubuntu 26.10, GNOME 51), Python 3.12+,
@@ -109,9 +109,14 @@ python3 tools/make_icons.py              # regenerate the icons
 
 ## Version history
 
+- **0.1.1** – the first published release of the stable version: Wikimedia Commons, NASA and the
+  optional Bing photo of the day in 4K, the daily automatic change, the panel menu with Quit, the
+  lock screen blur, the language choice (Polish or English) and disk limits. Same app as 0.1.0;
+  the release package is now built by GitHub Actions.
 - **0.1.0** – the first stable version: Wikimedia Commons, NASA and the optional Bing photo of
   the day in 4K, the daily automatic change, the panel menu with Quit, the lock screen blur, the
-  language choice (Polish or English) and disk limits. Packages are built by GitHub Actions.
+  language choice (Polish or English) and disk limits. Not published as a release (its release
+  build failed); see 0.1.1.
 - **0.0.8** – language choice in Preferences (system, Polish, English) for the app and the panel
   menu; Quit in the app menu and in the panel menu; pictures decoded off the main thread and kept
   in memory within a size limit; disk limits of 300 MB and 500 MB and a limit of your own.
